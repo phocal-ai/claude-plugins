@@ -26,7 +26,7 @@ When the check reports `source.effect` as drift, the vendored copy is missing or
 - Named, traced functions: `Effect.fn("Module.name")(function* (...) { ... })`.
 - Retries are capped and jittered: `Effect.retry({ schedule: Schedule.exponential("200 millis").pipe(Schedule.jittered), times: 4 })`. Retry only transient failures, and never at two layers for the same call.
 - Resources (sockets, files, handles) are acquired in a Scope (`Effect.acquireRelease`, a layer built with `Layer.effect`) and released on every exit path, interruption included.
-- Tests: `@effect/vitest` with `it.effect`; control time with `TestClock`, never a real sleep.
+- Tests: `@effect/vitest` with `it.effect`; control time with `TestClock`, never a real sleep. For a law over every input (a round trip, an invariant), use `it.prop` with the Schema as the input, as the typescript skill's "Property tests" section says.
 - No raw Promises mixed into Effect code: wrap them once at the edge with `Effect.tryPromise`.
 
 ## Translate tagged errors by tag

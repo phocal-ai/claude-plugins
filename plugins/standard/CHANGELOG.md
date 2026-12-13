@@ -6,6 +6,14 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.4.2 (2026-12-13)
+
+Property tests for code with a law over every input.
+
+- typescript skill: new "Property tests" section. When to write one (round trips, idempotence, invariants, a fast path against a reference) and when not to; with Effect, `it.prop` / `it.effect.prop` from `@effect/vitest` with the boundary's Schema as the input, so no new dependency; without Effect, `fast-check` in the repository's own devDependencies. A failing property's shrunk input becomes an example test, and the run count is never lowered to make it pass.
+- effect skill: the Tests line points to `it.prop`.
+- Migration: none required.
+
 ## 2.4.1 (2026-12-13)
 
 New gates start in observe mode, and commits can say how they were verified.
