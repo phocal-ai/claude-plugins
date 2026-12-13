@@ -5,14 +5,19 @@ description: Effect 4 conventions for phocal-ai repositories: services and layer
 
 These conventions hold in every repository on the standard's `effect` profile. A repository's own CLAUDE.md or rules add to them and win where they differ. Apply them to new and changed code, and fix a violation in existing code when you are already editing that function.
 
-`typecheck` runs the Effect language service (`@effect/tsgo`, severities in the repository's base tsconfig), so many of these fail the build. The rest are on you and on `/standard:review-effect`.
+`typecheck` runs the Effect language service (`@effect/tsgo`, severities in the repository's base tsconfig), so many of these fail the build. The rest are on you and on `/standard:review`.
 
 ## Source of truth
 
-Effect 4 differs from most examples online, which are Effect 3. Check the installed version, not memory:
+Effect 4 differs from most examples online, which are Effect 3. Check the installed version, not memory.
 
-1. `repos/effect/` when the repository vendors it (a squashed subtree at the version in the lockfile): `LLMS.md`, then `ai-docs/src/`, then `MIGRATION.md` and `migration/v3-to-v4.md`, then `packages/*/src`.
-2. Otherwise `node_modules/effect/` (its `CHANGELOG.md` and `src/`) for the exact version installed.
+The `effect` profile vendors the Effect source at `repos/effect/`: a squashed `git subtree` of `Effect-TS/effect` at the tag of the installed version (`effect@<version>`), kept in step by `/standard:apply` and checked as `source.effect` by `node .claude/standard.mjs check`. Read it in this order:
+
+1. `repos/effect/LLMS.md`, then `repos/effect/ai-docs/src/`.
+2. `repos/effect/MIGRATION.md` and `repos/effect/migration/v3-to-v4.md` for any v3 name.
+3. `repos/effect/packages/*/src` for the implementation.
+
+When the check reports `source.effect` as drift, the vendored copy is missing or at a different version from the installed one (the drift line says which): say so, and read `node_modules/effect/` (its `CHANGELOG.md` and `src/`) until `/standard:apply` brings it back. A repository that declined the subtree has an override for `source.effect`; read `node_modules/effect/` there. Whenever `repos/effect/` is absent, for any reason (a repository still on standard 1.x, for one), read `node_modules/effect/`: never answer from memory.
 
 ## Shapes
 

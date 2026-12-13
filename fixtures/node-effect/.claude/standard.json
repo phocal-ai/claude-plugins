@@ -1,7 +1,12 @@
 {
   "profiles": ["base", "effect", "node"],
   "gate": "pnpm check",
-  "overrides": [],
+  "overrides": [
+    {
+      "path": "source.effect",
+      "reason": "A fixture inside this repository: vendoring Effect here would add the whole Effect repository to claude-plugins; the drift check's tests cover the source check"
+    }
+  ],
   "additions": [],
-  "standard": "1.0.0"
+  "standard": "2.0.0"
 }

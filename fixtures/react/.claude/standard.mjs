@@ -158,6 +158,91 @@ const readTsconfig = (path) => {
   return merge(merged, config)
 }
 
+/** Directories of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
+const workspaceDirs = (repo) => workspaceManifests(repo).map(dirname)
+
+const PINNED = /^[=v]?(\d+\.\d+\.\d+(?:-[\w.]+)?)$/
+
+/** Orders two exact versions, pre-release identifiers included (`4.0.0-beta.5` < `4.0.0-beta.12` < `4.0.0`). */
+const compareExact = (a, b) => {
+  const core = compareVersions(a, b)
+  if (core !== 0) return core
+  const pa = a.split("-").slice(1).join("-")
+  const pb = b.split("-").slice(1).join("-")
+  if (pa === "" || pb === "") return pa === pb ? 0 : pa === "" ? 1 : -1
+  const ia = pa.split(".")
+  const ib = pb.split(".")
+  for (let i = 0; i < Math.min(ia.length, ib.length); i++) {
+    if (ia[i] === ib[i]) continue
+    const numeric = [/^\d+$/.test(ia[i]), /^\d+$/.test(ib[i])]
+    if (numeric[0] && numeric[1]) return Number(ia[i]) - Number(ib[i])
+    if (numeric[0] !== numeric[1]) return numeric[0] ? -1 : 1
+    return ia[i] < ib[i] ? -1 : 1
+  }
+  return ia.length - ib.length
+}
+
+const newest = (versions) => versions.toSorted((a, b) => compareExact(b, a))[0]
+
+/** The versions pnpm-lock.yaml resolves `name` to across its importers, read without a YAML parser. */
+const lockedVersions = (repo, name) => {
+  const file = join(repo, "pnpm-lock.yaml")
+  if (!existsSync(file)) return []
+  const out = []
+  let inside = false
+  let entry = false
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (/^\S/.test(line)) {
+      inside = /^importers:\s*$/.test(line)
+      continue
+    }
+    if (!inside) continue
+    const key = /^ {6}['"]?([^'":\s]+)['"]?:\s*$/.exec(line)
+    if (key) {
+      entry = key[1] === name
+      continue
+    }
+    if (!/^ {8}\S/.test(line)) entry = false
+    const version = entry ? /^ {8}version:\s*['"]?(\d+\.\d+\.\d+(?:-[\w.]+)?)/.exec(line) : null
+    if (version) out.push(version[1])
+  }
+  return out
+}
+
+/**
+ * The version of `name` the repository runs. With a lockfile it is the same for a commit with or without an
+ * install: the newest pnpm-lock.yaml resolves across its importers, else the newest that an installed copy (`node_modules/<name>`) next to a manifest
+ * declaring it reports, else the newest version those manifests pin exactly. `declared` says whether a manifest
+ * or the lockfile names the package; `version` is undefined when one does and nothing says which version (a
+ * range or a tag, with no lockfile and no install).
+ */
+const installedVersion = (repo, entries, name) => {
+  const named = []
+  const installed = []
+  let declared = false
+  for (const { manifest, dir } of entries) {
+    const spec =
+      manifest?.dependencies?.[name] ??
+      manifest?.devDependencies?.[name] ??
+      manifest?.optionalDependencies?.[name] ??
+      manifest?.peerDependencies?.[name]
+    if (typeof spec !== "string") continue
+    declared = true
+    const copy = readJsonIfExists(join(dir, "node_modules", name, "package.json"))
+    if (typeof copy?.version === "string") installed.push(copy.version)
+    const version = spec.startsWith("catalog:") ? catalogVersion(repo, name, spec) : spec
+    // Only an exact pin names the version; a range would name a different one than the install resolves.
+    const exact = version === undefined ? null : PINNED.exec(version.trim())
+    if (exact) named.push(exact[1])
+  }
+  const locked = [
+    ...lockedVersions(repo, name),
+    ...(entries[0].dir === repo ? [] : lockedVersions(entries[0].dir, name))
+  ]
+  if (!declared && locked.length === 0) return { declared: false, version: undefined }
+  return { declared: true, version: newest(locked) ?? newest(installed) ?? newest(named) }
+}
+
 /** package.json files of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
 const workspaceManifests = (repo) => {
   const file = join(repo, "pnpm-workspace.yaml")
@@ -341,6 +426,24 @@ export const compare = (repo, standard, declaration) => {
     }
   }
 
+  // vendored sources: the upstream repository at the version of the package the repository installs
+  for (const [name, source] of Object.entries(want.source ?? {})) {
+    const dirs = workspaceDirs(repo)
+    const { declared, version } = installedVersion(
+      repo,
+      [{ manifest: pkg, dir: dirname(pkgFile) }, ...workspace.map((manifest, i) => ({ manifest, dir: dirs[i] }))],
+      name
+    )
+    if (!declared) continue
+    const manifest = readJsonIfExists(join(repo, source.prefix, source.manifest))
+    // A range with no lockfile and no install names no version: only a missing source is provable.
+    if (version === undefined ? manifest === undefined : manifest?.version !== version) {
+      const tag = source.ref.replace("{version}", version ?? "<the version pnpm install resolves>")
+      const found = manifest === undefined ? "missing" : `${name}@${manifest.version ?? "<no version>"}`
+      add(`source.${name}`, `${tag} at ${source.prefix}`, found, source.prefix)
+    }
+  }
+
   // Claude Code permissions
   if (want.claude?.deny !== undefined) {
     const settings = readJsonIfExists(join(repo, paths.claudeSettings)) ?? {}
@@ -409,7 +512,7 @@ export const render = (standard) => {
     $schema: "./node_modules/oxfmt/configuration_schema.json",
     ...check.oxfmt,
     ...seed.oxfmt,
-    ignorePatterns: []
+    ignorePatterns: seed.oxfmt?.ignorePatterns ?? []
   }
   const claudeSettings = { permissions: { deny: check.claude?.deny ?? [] } }
   return structuredClone({

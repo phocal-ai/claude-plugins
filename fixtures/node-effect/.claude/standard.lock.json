@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "profiles": ["base", "effect", "node"],
   "check": {
     "runtime": {
@@ -135,6 +135,14 @@
       "catchAllToMapError": "error",
       "unknownInEffectCatch": "error",
       "schemaSyncInEffect": "error"
+    },
+    "source": {
+      "effect": {
+        "prefix": "repos/effect",
+        "repository": "https://github.com/Effect-TS/effect.git",
+        "ref": "effect@{version}",
+        "manifest": "packages/effect/package.json"
+      }
     }
   },
   "render": {
@@ -158,10 +166,12 @@
             "eslint/no-console": "off"
           }
         }
-      ]
+      ],
+      "ignorePatterns": ["repos/**"]
     },
     "oxfmt": {
-      "proseWrap": "preserve"
+      "proseWrap": "preserve",
+      "ignorePatterns": ["repos/**"]
     },
     "tsconfig": {
       "compilerOptions": {

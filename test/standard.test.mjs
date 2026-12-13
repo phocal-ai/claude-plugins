@@ -45,6 +45,12 @@ const conformingRepo = (profiles, edit = (files) => files) => {
   return { repo, standard }
 }
 
+/** The source.effect drift findings, as [expected, found]. */
+const sourceDrift = ({ repo, standard }) =>
+  compare(repo, standard, {})
+    .drift.filter((f) => f.path === "source.effect")
+    .map((f) => [f.expected, f.actual])
+
 describe("compare", () => {
   it("finds no drift in a repository rendered from the standard, for every profile", () => {
     const { repo, standard } = conformingRepo(["base", "effect", "node", "react", "next", "tailwind"])
@@ -131,6 +137,114 @@ describe("compare", () => {
       ["devDependencies.typescript", "^6.0.3"],
       ["devDependencies.vitest", "^4.1.0"]
     ])
+  })
+
+  it("requires the Effect source at repos/effect at the version the repository installs", () => {
+    const withEffect = (edit) =>
+      conformingRepo(["base", "effect"], (files) => {
+        files["package.json"].dependencies = { effect: "^4.1.0" }
+        return edit(files)
+      })
+
+    // Not vendored, and only a range says which version: missing, at the version the install will resolve.
+    const unresolved = "effect@<the version pnpm install resolves> at repos/effect"
+    assert.deepEqual(sourceDrift(withEffect((files) => files)), [[unresolved, "missing"]])
+
+    // Not vendored, pinned exactly (also under optionalDependencies): the pin is the expected version.
+    const pinned = conformingRepo(["base", "effect"], (files) => {
+      files["package.json"].optionalDependencies = { effect: "4.1.7" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(pinned), [["effect@4.1.7 at repos/effect", "missing"]])
+
+    // A range never names the version: vendored at what a later install resolves is not drift on a fresh clone.
+    const ranged = withEffect((files) => {
+      files["repos/effect/packages/effect/package.json"] = { name: "effect", version: "4.2.1" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(ranged), [])
+
+    // Declared only where the checker does not look (a nested workspace glob): the lockfile still names it.
+    const nested = conformingRepo(["base", "effect"], (files) => {
+      files["pnpm-workspace.yaml"] = "packages:\n  - apps/*/services/*\n"
+      files["apps/a/services/b/package.json"] = { name: "b", dependencies: { effect: "^4.1.0" } }
+      files["pnpm-lock.yaml"] =
+        "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n  apps/a/services/b:\n    dependencies:\n      effect:\n        specifier: ^4.1.0\n        version: 4.2.1\n"
+      return files
+    })
+    assert.deepEqual(sourceDrift(nested), [["effect@4.2.1 at repos/effect", "missing"]])
+
+    // Vendored at an older version than the one installed: the installed copy wins over the declared range.
+    const stale = withEffect((files) => {
+      files["node_modules/effect/package.json"] = { name: "effect", version: "4.2.1" }
+      files["repos/effect/packages/effect/package.json"] = { name: "effect", version: "4.1.7" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(stale), [["effect@4.2.1 at repos/effect", "effect@4.1.7"]])
+
+    // Vendored at the installed version, and a workspace package is where Effect is declared.
+    const current = conformingRepo(["base", "effect"], (files) => {
+      files["pnpm-workspace.yaml"] = "packages:\n  - packages/*\n"
+      files["packages/a/package.json"] = { name: "a", dependencies: { effect: "4.2.1" } }
+      files["repos/effect/packages/effect/package.json"] = { name: "effect", version: "4.2.1" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(current), [])
+
+    // The lockfile decides before the install does, so a fresh clone and an installed one agree.
+    const lock = `lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      effect:\n        specifier: ^4.1.0\n        version: 4.2.1(typescript@7.0.2)\n      effect-extra:\n        specifier: ^9.0.0\n        version: 9.9.9\n\npackages:\n\n  effect@4.9.9:\n    resolution: {integrity: x}\n`
+    const locked = (vendored, extra = {}) =>
+      withEffect((files) => {
+        files["pnpm-lock.yaml"] = lock
+        files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return { ...files, ...extra }
+      })
+    assert.deepEqual(sourceDrift(locked("4.2.1")), [])
+    assert.deepEqual(sourceDrift(locked("4.1.0")), [["effect@4.2.1 at repos/effect", "effect@4.1.0"]])
+    const staleInstall = { "node_modules/effect/package.json": { name: "effect", version: "4.1.9" } }
+    assert.deepEqual(sourceDrift(locked("4.2.1", staleInstall)), [])
+
+    // A range that names no version, with no lockfile and no install: a missing source is still drift.
+    const loose = (vendored) =>
+      conformingRepo(["base", "effect"], (files) => {
+        files["package.json"].dependencies = { effect: "^4" }
+        if (vendored) files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return files
+      })
+    assert.deepEqual(sourceDrift(loose()), [[unresolved, "missing"]])
+    assert.deepEqual(sourceDrift(loose("4.2.1")), [])
+
+    // Pre-releases order by their identifiers: beta.12 is newer than beta.5, and the release newer than both.
+    const prerelease = (a, b, vendored) =>
+      conformingRepo(["base", "effect"], (files) => {
+        files["package.json"].dependencies = { effect: a }
+        files["pnpm-workspace.yaml"] = "packages:\n  - packages/*\n"
+        files["packages/a/package.json"] = { name: "a", dependencies: { effect: b } }
+        files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return files
+      })
+    assert.deepEqual(sourceDrift(prerelease("4.0.0-beta.5", "4.0.0-beta.12", "4.0.0-beta.12")), [])
+    assert.deepEqual(sourceDrift(prerelease("4.0.0", "4.0.0-beta.12", "4.0.0")), [])
+    assert.deepEqual(sourceDrift(prerelease("4.0.0-beta.12", "4.0.0", "4.0.0")), [])
+
+    // No Effect dependency: nothing to vendor.
+    assert.deepEqual(sourceDrift(conformingRepo(["base", "effect"])), [])
+
+    // Declined with a reason: overridden, not drift.
+    const { repo, standard } = withEffect((files) => files)
+    const result = compare(repo, standard, { overrides: [{ path: "source.effect", reason: "A test fixture" }] })
+    assert.deepEqual(result.drift, [])
+    assert.deepEqual(
+      result.overridden.map((f) => f.path),
+      ["source.effect"]
+    )
+  })
+
+  it("keeps repos/ out of lint and format with the effect profile", () => {
+    const rendered = render(resolveStandard(STANDARD, ["base", "effect", "next"]))
+    assert.ok(rendered[".oxlintrc.json"].ignorePatterns.includes("repos/**"))
+    assert.ok(rendered[".oxlintrc.json"].ignorePatterns.includes("**/.next/**"))
+    assert.deepEqual(rendered[".oxfmtrc.json"].ignorePatterns, ["repos/**"])
   })
 
   it("reports scripts that lack a token the standard names", () => {
