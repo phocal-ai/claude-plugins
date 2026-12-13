@@ -65,7 +65,7 @@ STATE=$({
   git diff HEAD 2>/dev/null || git diff
   git ls-files --others --exclude-standard -z | while IFS= read -r -d '' path; do
     printf '%s\n' "$path"
-    if [ -L "$path" ]; then readlink "$path"; elif [ -f "$path" ]; then git hash-object -- "$path"; fi
+    if [ -L "$path" ]; then readlink -- "$path" || true; elif [ -f "$path" ]; then git hash-object -- "$path" || true; fi
   done
 } | git hash-object --stdin)
 SEEN="$(git rev-parse --git-dir)/standard-proof-bar"

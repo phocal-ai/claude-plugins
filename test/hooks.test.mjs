@@ -17,6 +17,7 @@ const repo = (declaration, { verifySkill = true } = {}) => {
   git("init", "-q")
   git("config", "user.email", "test@example.com")
   git("config", "user.name", "test")
+  git("config", "commit.gpgsign", "false")
   mkdirSync(join(dir, ".claude"))
   mkdirSync(join(dir, "node_modules"))
   writeFileSync(join(dir, ".gitignore"), "node_modules\n")
@@ -31,8 +32,11 @@ const repo = (declaration, { verifySkill = true } = {}) => {
 }
 
 /** Runs the hook; returns its decision ("block" or "") and reason, and fails on a non-zero exit. */
-const stop = (dir, { active = false } = {}) => {
+const stop = (dir, { active = false, env = {} } = {}) => {
+  // The hook skips itself in GitHub Actions, so the runner's GITHUB_ACTIONS must not reach it.
+  const { GITHUB_ACTIONS: _, ...inherited } = process.env
   const result = spawnSync("bash", [HOOK], {
+    env: { ...inherited, ...env },
     input: JSON.stringify({ cwd: dir, stop_hook_active: active }),
     encoding: "utf8"
   })
@@ -59,6 +63,8 @@ describe("Stop hook", () => {
     writeFileSync(join(dir, "a.ts"), "2\n")
     assert.equal(stop(dir).decision, "block", "a changed tree is asked again")
     assert.equal(stop(dir, { active: true }).decision, "")
+    writeFileSync(join(dir, "a.ts"), "3\n")
+    assert.equal(stop(dir, { env: { GITHUB_ACTIONS: "true" } }).decision, "", "skipped in GitHub Actions")
     rmSync(dir, { recursive: true })
   })
 
