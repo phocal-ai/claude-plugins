@@ -146,8 +146,33 @@ describe("compare", () => {
         return edit(files)
       })
 
-    // Not vendored: the declared range's version is expected.
-    assert.deepEqual(sourceDrift(withEffect((files) => files)), [["effect@4.1.0 at repos/effect", "missing"]])
+    // Not vendored, and only a range says which version: missing, at the version the install will resolve.
+    const unresolved = "effect@<the version pnpm install resolves> at repos/effect"
+    assert.deepEqual(sourceDrift(withEffect((files) => files)), [[unresolved, "missing"]])
+
+    // Not vendored, pinned exactly (also under optionalDependencies): the pin is the expected version.
+    const pinned = conformingRepo(["base", "effect"], (files) => {
+      files["package.json"].optionalDependencies = { effect: "4.1.7" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(pinned), [["effect@4.1.7 at repos/effect", "missing"]])
+
+    // A range never names the version: vendored at what a later install resolves is not drift on a fresh clone.
+    const ranged = withEffect((files) => {
+      files["repos/effect/packages/effect/package.json"] = { name: "effect", version: "4.2.1" }
+      return files
+    })
+    assert.deepEqual(sourceDrift(ranged), [])
+
+    // Declared only where the checker does not look (a nested workspace glob): the lockfile still names it.
+    const nested = conformingRepo(["base", "effect"], (files) => {
+      files["pnpm-workspace.yaml"] = "packages:\n  - apps/*/services/*\n"
+      files["apps/a/services/b/package.json"] = { name: "b", dependencies: { effect: "^4.1.0" } }
+      files["pnpm-lock.yaml"] =
+        "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n  apps/a/services/b:\n    dependencies:\n      effect:\n        specifier: ^4.1.0\n        version: 4.2.1\n"
+      return files
+    })
+    assert.deepEqual(sourceDrift(nested), [["effect@4.2.1 at repos/effect", "missing"]])
 
     // Vendored at an older version than the one installed: the installed copy wins over the declared range.
     const stale = withEffect((files) => {
@@ -186,7 +211,7 @@ describe("compare", () => {
         if (vendored) files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
         return files
       })
-    assert.deepEqual(sourceDrift(loose()), [["effect@<installed version> at repos/effect", "missing"]])
+    assert.deepEqual(sourceDrift(loose()), [[unresolved, "missing"]])
     assert.deepEqual(sourceDrift(loose("4.2.1")), [])
 
     // Pre-releases order by their identifiers: beta.12 is newer than beta.5, and the release newer than both.

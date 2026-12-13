@@ -161,7 +161,7 @@ const readTsconfig = (path) => {
 /** Directories of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
 const workspaceDirs = (repo) => workspaceManifests(repo).map(dirname)
 
-const EXACT = /\d+\.\d+\.\d+(?:-[\w.]+)?/
+const PINNED = /^[=v]?(\d+\.\d+\.\d+(?:-[\w.]+)?)$/
 
 /** Orders two exact versions, pre-release identifiers included (`4.0.0-beta.5` < `4.0.0-beta.12` < `4.0.0`). */
 const compareExact = (a, b) => {
@@ -212,8 +212,9 @@ const lockedVersions = (repo, name) => {
 /**
  * The version of `name` the repository runs, the same for a commit with or without an install: the newest
  * pnpm-lock.yaml resolves, else the newest that an installed copy (`node_modules/<name>`) next to a manifest
- * declaring it reports, else the newest version those manifests name. `declared` says whether any manifest
- * names the package; `version` is undefined when one does and nothing says which version (`^4`, a tag).
+ * declaring it reports, else the newest version those manifests pin exactly. `declared` says whether a manifest
+ * or the lockfile names the package; `version` is undefined when one does and nothing says which version (a
+ * range or a tag, with no lockfile and no install).
  */
 const installedVersion = (repo, entries, name) => {
   const named = []
@@ -221,17 +222,25 @@ const installedVersion = (repo, entries, name) => {
   let declared = false
   for (const { manifest, dir } of entries) {
     const spec =
-      manifest?.dependencies?.[name] ?? manifest?.devDependencies?.[name] ?? manifest?.peerDependencies?.[name]
+      manifest?.dependencies?.[name] ??
+      manifest?.devDependencies?.[name] ??
+      manifest?.optionalDependencies?.[name] ??
+      manifest?.peerDependencies?.[name]
     if (typeof spec !== "string") continue
     declared = true
     const copy = readJsonIfExists(join(dir, "node_modules", name, "package.json"))
     if (typeof copy?.version === "string") installed.push(copy.version)
     const version = spec.startsWith("catalog:") ? catalogVersion(repo, name, spec) : spec
-    const exact = version === undefined ? null : EXACT.exec(version)
-    if (exact) named.push(exact[0])
+    // Only an exact pin names the version; a range would name a different one than the install resolves.
+    const exact = version === undefined ? null : PINNED.exec(version.trim())
+    if (exact) named.push(exact[1])
   }
-  if (!declared) return { declared, version: undefined }
-  return { declared, version: newest(lockedVersions(entries[0].dir, name)) ?? newest(installed) ?? newest(named) }
+  const locked = [
+    ...lockedVersions(repo, name),
+    ...(entries[0].dir === repo ? [] : lockedVersions(entries[0].dir, name))
+  ]
+  if (!declared && locked.length === 0) return { declared: false, version: undefined }
+  return { declared: true, version: newest(locked) ?? newest(installed) ?? newest(named) }
 }
 
 /** package.json files of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
@@ -427,10 +436,11 @@ export const compare = (repo, standard, declaration) => {
     )
     if (!declared) continue
     const manifest = readJsonIfExists(join(repo, source.prefix, source.manifest))
-    // A range such as ^4 with no lockfile and no install names no version: only a missing source is provable.
+    // A range with no lockfile and no install names no version: only a missing source is provable.
     if (version === undefined ? manifest === undefined : manifest?.version !== version) {
-      const expected = `${source.ref.replace("{version}", version ?? "<installed version>")} at ${source.prefix}`
-      add(`source.${name}`, expected, manifest === undefined ? "missing" : `${name}@${manifest.version}`, source.prefix)
+      const tag = source.ref.replace("{version}", version ?? "<the version pnpm install resolves>")
+      const found = manifest === undefined ? "missing" : `${name}@${manifest.version ?? "<no version>"}`
+      add(`source.${name}`, `${tag} at ${source.prefix}`, found, source.prefix)
     }
   }
 
