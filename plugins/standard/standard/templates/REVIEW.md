@@ -23,7 +23,7 @@ Check only the items whose trigger the diff matches, and name the items that mat
 - **When** a retry is added or changed: **check** that it is capped and jittered, retries only transient failures, and is not doubled at another layer for the same call. (Seeded from the standard.)
 - **When** code acquires a socket, file, handle or subscription: **check** that every exit path releases it, interruption included. (Seeded from the standard.)
 - **When** a config or environment key is added: **check** that it is decoded at startup, with a default or a clear failure, and documented where the other keys are. (Seeded from the standard.)
-- **When** a CI workflow, `REVIEW.md`, `CLAUDE.md` or anything under `.claude/` changes: **check** that a person reviews it, since it changes the rules that judge other changes. (Seeded from the standard.)
+- **When** a CI workflow, `REVIEW.md`, `CLAUDE.md` or anything under `.claude/` changes: **check** that the change does not loosen a check, skip a path or lower a severity without saying why in the pull request, since it changes the rules that judge other changes. (Seeded from the standard.)
 
 ## Skip
 
@@ -39,4 +39,4 @@ Check only the items whose trigger the diff matches, and name the items that mat
 
 ## Rules this repository learned
 
-Add a rule here only when the same problem showed up on at least two pull requests and a diff can show it. A person approves the pull request that adds the rule. Delete a rule once it stops catching anything. `/standard:learn` proposes both.
+Add a rule here only when a diff can show the problem and it showed up on at least two pull requests, or caused a revert or an incident. A person approves the pull request that adds the rule. Delete a rule once it stops catching anything. `/standard:learn` proposes both.
