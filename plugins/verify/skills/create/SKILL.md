@@ -1,6 +1,6 @@
 ---
 name: create
-description: Generate this repository's own verification skill, `.claude/skills/verify-<app>/`, that launches the app, checks it is healthy, drives it the way a user does, captures evidence and cleans up, with a feature map of what to drive; then run it once end to end. Any language, framework or surface (web, CLI, TUI, service, desktop). Use for "/verify:create", "make a verify skill for this repo", or when a repository has no scripted way to prove UI, CLI or service behavior.
+description: Generate this repository's own verification skill, `.claude/skills/verify-<app>/`, that launches the app, checks it is healthy, drives it the way a user does, captures evidence and cleans up, with a feature map of what to drive; then run it once end to end. Any language, framework or surface (web, CLI, TUI, service, desktop). Replaces a hand-written verify skill in place, carrying its knowledge over. Covers fault journeys (a dependency down, then recovered) and links features to formal invariants (TLA+ and the like) when the repository has them. Use for "/verify:create", "make a verify skill for this repo", or when a repository has no scripted way to prove UI, CLI or service behavior.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,12 @@ disable-model-invocation: true
 
 Every serious repository needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a repository-local skill, `.claude/skills/verify-<app>/`, tailored to the repository and committed with it. You write it for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
 
-If `.claude/skills/verify-*/` already exists, stop and point at `/verify:maintain` instead of writing a second one.
+## 0. Find what already exists
+
+A repository has one verification skill. Before writing anything, look for one:
+
+- **One from this plugin:** a `.claude/skills/verify-*/` with Launch and Drive sections and a `features/` map. Stop and point at `/verify:maintain` instead of writing a second one.
+- **A hand-written one:** any other skill or doc whose job is to run the app and check it end to end. Look in `.claude/skills/*/`, `.agents/skills/*/` and `.cursor/skills/*/`, plus instructions in `CLAUDE.md` or `AGENTS.md` that read like a verify recipe. It might be a `verify`, `e2e`, `smoke` or `run-app` skill, or a `verify-*` with no feature map. Replace it; don't add a second one beside it. Read it in full first: it holds knowledge the repository paid for, such as start commands, ports, readiness checks, the checks that matter and known traps. Every piece either carries into the new skill or is dropped for a stated reason. Move it with `git mv` to `.claude/skills/verify-<app>/` so its history follows, and update every reference to the old path or name (CLAUDE.md, AGENTS.md, docs, settings). When the person invokes this skill, that is their go-ahead to replace it. If there are several candidates, or one that verifies something other than the app (a deploy check, a release smoke test), ask which to replace.
 
 ## 1. Interview the repository, not the person
 
@@ -19,6 +24,8 @@ Answer these from the codebase, and ask the person only what you cannot observe:
 - **Drive:** how can an agent interact with it programmatically? Existing harnesses first: Playwright or Cypress specs, expect scripts, PTY helpers, curl-able endpoints, a debug port. Only then pick a generic recipe: Playwright for web and Electron, a tmux session for a CLI or TUI, plain HTTP for services. The recipe must be a command any agent can run from a shell, in a cloud session or on a laptop; an interactive browser tool only one session has is not a harness.
 - **Observe:** what evidence can be captured? Screenshots, ARIA snapshots, terminal transcripts, response bodies, logs, exit codes, database state.
 - **Isolate:** can two instances run side by side (ports, data dirs, profiles)? If not, say so in the generated skill: refusing to double-drive a shared instance beats corrupting someone's session.
+- **Faults:** what does the app have to survive in the field? A dependency that goes away (a broker, a database, a peer service, a device), a peer that restarts or answers late, a full disk, a bad config. If the app's job includes surviving them, drives need to cause them. Use an existing fault harness first (soak, chaos or failover scripts). If you can, launch the dependencies as separate processes this run owns, rather than as one all-in-one demo process, so a drive can take one down and bring it back.
+- **Invariants:** does the repository state its rules formally? Examples: TLA+, Alloy or P specs, simulation or property-test invariants, or a documented list of rules. Collect the rules whose effect a user or client can see from outside, by their names in the source. A rule with nothing visible outside the code stays with its spec and tests.
 
 If the checkout does not build or start as it is, fix that first (or report it precisely) before generating: a skill written against a broken base teaches wrong steps. When an irrelevant missing asset blocks startup (a static dir the API never serves, a sample config), the generated skill may create it, clearly marked as verification scaffolding, and remove it in cleanup.
 
@@ -30,8 +37,9 @@ Write `.claude/skills/verify-<app>/SKILL.md` with YAML frontmatter (`name: verif
 - **Doctor:** one read-only check that answers "is this instance worth driving?": process up, right version or build, port owned by this run, auth valid. An agent runs it first, and again whenever anything looks off.
 - **Drive:** the harness recipe with real selectors and commands from this repository, not examples. Prefer stable handles (ARIA roles and accessible names, data attributes, prompt strings, route paths) over coordinates and tab order.
 - **Evidence:** what to capture for a proof and where it goes. Name one directory, such as `.verify/<run-id>/`, and add it to `.gitignore`. State the proof standards: exercise the real user path, not internal setters or test-only endpoints; capture the action and the resulting state, not just the final screen; verify side effects (files written, rows inserted, messages sent) alongside what is visible; mocks only where a production boundary already isolates the external system. When the safe path is a dry run or test mode, verify what it actually skips by observing (files, network, git refs) rather than trusting its name: some dry runs still touch the network or open a browser.
-- **Cleanup:** how to tear down what the run created. Never kill by process name; kill the PIDs you recorded. Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown, in the directory Evidence names.
-- **Helpers:** any script the skill ships lives in the skill's directory, is executable, and has its invocation shown in the skill body. A helper the reader has to reverse-engineer is not a helper. When drives repeat the same steps, prefer one small control script with subcommands (`launch`, `doctor`, `drive <feature>`, `cleanup`) over prose the agent retypes each run.
+- **Faults:** only when the interview found faults worth driving. For each one: the command that causes it, the command that heals it, and how to tell each has taken effect. A fault touches only processes and files this run launched, never a shared instance. Run Doctor after every heal before the next drive.
+- **Cleanup:** how to tear down what the run created. Never kill by process name; kill the PIDs you recorded. Cleanup heals any fault still in place, then removes instances and scratch state, never the evidence: proof artifacts survive the teardown, in the directory Evidence names.
+- **Helpers:** any script the skill ships lives in the skill's directory, is executable, and has its invocation shown in the skill body. A helper the reader has to reverse-engineer is not a helper. When drives repeat the same steps, prefer one small control script with subcommands (`launch`, `doctor`, `drive <feature>`, `fault <name> <on|off>` when there are faults, `cleanup`) over prose the agent retypes each run.
 
 In a repository on the phocal-ai standard (`.claude/standard.json`), helpers are `.mjs` or shell, and the skill's directory must pass the repository's gate like any other code.
 
@@ -41,15 +49,26 @@ Create `.claude/skills/verify-<app>/features/README.md` plus one file per user-f
 
 Each feature file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. Its four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>` and `Gotchas`. If the seed data lacks a precondition a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`. Never weaken the journey to make it pass. The map is the repository's maintained verification source: a proof that drives one convenient entry point is incomplete when the map lists others.
 
+Surviving a failure is a feature too. When the interview found faults, map at least one fault journey as its own feature: cause the fault, watch the app report it, heal it, and prove the end state (nothing lost, state recovered, the app says it is healthy again).
+
+When the interview found invariants, link them:
+
+- In each feature file, the `Sub-features` entries name the rules their drive spot-checks, using the spec's own names.
+- `Gotchas` says what the drive cannot show. A live drive is one run, so the formal checks stay the proof.
+- The README index gets an `Invariants` section with three lists: each rule and the features that touch it, rules with no user-visible effect (left out on purpose), and rules nothing in the repository checks on the real code yet, noting which ones a live drive could reach.
+- A drive that shows a rule broken is a product bug. Report it; don't weaken the drive.
+
+If you replaced a hand-written skill, every check it ran belongs to a mapped feature, unless you dropped it for a stated reason.
+
 ## 4. Prove the generated skill before handing it over
 
-Run its own instructions end to end once: launch, doctor, drive ONE mapped feature (one is enough; the map exists so later runs can cover the rest), capture evidence, clean up. After cleanup, confirm the evidence still exists at the named location: a cleanup that eats the proof fails this step. Confirm nothing the run started is still running (the recorded PIDs, the ports). Fix what fails, and run the generated cleanup after every failed iteration too, so broken attempts do not strand processes and ports.
+Run its own instructions end to end once: launch, doctor, drive ONE mapped feature (one is enough; the map exists so later runs can cover the rest), capture evidence, clean up. When the map has a fault journey, drive that one: it exercises launch, fault, heal and doctor together. After cleanup, confirm the evidence still exists at the named location: a cleanup that eats the proof fails this step. Confirm nothing the run started is still running (the recorded PIDs, the ports). Fix what fails, and run the generated cleanup after every failed iteration too, so broken attempts do not strand processes and ports.
 
 A generated skill that was never executed is a draft, not a deliverable. If you proved it in a stand-in for the real target (a cloud container in place of a laptop, a local stack in place of a remote one), list every setup step the stand-in did that the target will not. Those steps stay unverified until a run on the real target covers them.
 
 ## 5. Hand it over
 
-Commit the skill on a branch and open a pull request, unless the person asked for something else. Report: the surface it drives, the feature you proved with the path to its evidence, the features the map lists, and any steps that stay unverified.
+Commit the skill on a branch and open a pull request, unless the person asked for something else. Report: the surface it drives, the feature you proved with the path to its evidence, the features the map lists, and any steps that stay unverified. If you replaced a hand-written skill, say what carried over and what you dropped and why; the PR description says the same.
 
 Then point at `/verify:maintain` for keeping the map honest as the app changes. Suggest a cadence only if asked. From now on, "prove it in the app" is a step any agent can run in this repository: `/verify-<app>`, and `/standard:review` uses it when the repository is on the standard.
 
