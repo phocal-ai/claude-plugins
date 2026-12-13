@@ -14,7 +14,7 @@ A repository has one verification skill. Before writing anything, look for one:
 
 - **One from this plugin:** a `.claude/skills/verify-*/` with Launch and Drive sections and a `features/` map. Stop and point at `/verify:maintain` instead of writing a second one.
 - **A hand-written one:** any other skill or doc whose job is to run the app and check it end to end. Look in `.claude/skills/*/`, `.agents/skills/*/` and `.cursor/skills/*/`, plus instructions in `CLAUDE.md` or `AGENTS.md` that read like a verify recipe. It might be a `verify` or `smoke` skill, or a `verify-*` with no feature map. Replace it; don't add a second one beside it. Read it in full first: it holds knowledge the repository paid for, such as start commands, ports, readiness checks, the checks that matter and known traps. Every piece either carries into the new skill or is dropped for a stated reason. How to replace it depends on where it lives:
-  - A skill directory under `.claude/skills/`: move it with `git mv` to `.claude/skills/verify-<app>/` so its history follows, then remove the files the new skill does not reference (old helpers, notes).
+  - A skill directory under `.claude/skills/`: move it with `git mv` to `.claude/skills/verify-<app>/` so its history follows (skip the move when it already has that name). Once the new skill is written, remove the files it does not reference (old helpers, notes). If the directory is not tracked by git, ask before moving or removing anything in it.
   - A recipe in `CLAUDE.md` or `AGENTS.md`: carry its content into the new skill and replace the section with a one-line pointer to `/verify-<app>`. Never move or delete the file itself.
   - A skill in another tool's directory (`.agents/skills/`, `.cursor/skills/`): ask before moving it, since that tool loses it. If the person wants to keep it, leave it in place and make it point at the new skill.
 
@@ -58,7 +58,7 @@ Surviving a failure is a feature too. When the interview found faults, map at le
 
 When the interview found invariants, link them:
 
-- In each feature file, the `Sub-features` entries name the rules their drive spot-checks, using the spec's own names. Rule names are the one exception to keeping implementation details out of the map.
+- In each feature file, the `Sub-features` entries name the rules their drive spot-checks, using the spec's own names. Rule names are the one exception to keeping implementation details out of the map; say so in the README's feature entry contract.
 - `Gotchas` says what the drive cannot show. A live drive is one run, so the formal checks stay the proof.
 - The README index gets an `Invariants` section after `Features`, with three lists: each rule and the features that touch it, rules with no user-visible effect (left out on purpose), and rules nothing in the repository checks on the real code yet, noting which ones a live drive could reach.
 - A drive that shows a rule broken is a product bug. Report it; don't weaken the drive.
