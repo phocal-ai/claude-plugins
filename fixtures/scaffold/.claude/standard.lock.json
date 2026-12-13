@@ -163,6 +163,7 @@
     },
     "turbo": {
       "$schema": "https://turborepo.com/schema.json",
+      "globalDependencies": ["tsconfig.base.json"],
       "tasks": {
         "//#lint": {
           "cache": false
