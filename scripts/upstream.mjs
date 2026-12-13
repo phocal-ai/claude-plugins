@@ -33,19 +33,22 @@ const raised = []
 const skipped = []
 for (const file of files) {
   const doc = JSON.parse(readFileSync(file, "utf8"))
-  const deps = doc.check?.devDependencies ?? {}
+  // The tools the standard checks, and those its rendered config runs (turbo for the rendered `check`).
+  const sections = [doc.check?.devDependencies, doc.render?.devDependencies].filter(Boolean)
   let changed = false
-  for (const [name, range] of Object.entries(deps)) {
-    const newest = latest(name)
-    if (!(compareVersions(newest, range) > 0)) continue
-    if (major(newest) !== major(range)) {
-      skipped.push(`- \`${name}\` ${range} → ${newest} is a new major: raise it by hand after reading its changelog`)
-      continue
+  for (const deps of sections) {
+    for (const [name, range] of Object.entries(deps)) {
+      const newest = latest(name)
+      if (!(compareVersions(newest, range) > 0)) continue
+      if (major(newest) !== major(range)) {
+        skipped.push(`- \`${name}\` ${range} → ${newest} is a new major: raise it by hand after reading its changelog`)
+        continue
+      }
+      const operator = /^[\^~]/.exec(range)?.[0] ?? ""
+      deps[name] = `${operator}${newest}`
+      raised.push(`- \`${name}\` ${range} → ${deps[name]}`)
+      changed = true
     }
-    const operator = /^[\^~]/.exec(range)?.[0] ?? ""
-    deps[name] = `${operator}${newest}`
-    raised.push(`- \`${name}\` ${range} → ${deps[name]}`)
-    changed = true
   }
   if (changed && !dryRun) writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`)
 }

@@ -522,10 +522,11 @@ export const render = (standard) => {
     ".editorconfig": seed.editorconfig,
     ".nvmrc": seed.nvmrc,
     ".claude/settings.json": claudeSettings,
+    "turbo.json": seed.turbo,
     "package.json": {
       packageManager: check.runtime?.packageManager,
       scripts: seed.scripts,
-      devDependencies: check.devDependencies
+      devDependencies: { ...check.devDependencies, ...seed.devDependencies }
     }
   })
 }

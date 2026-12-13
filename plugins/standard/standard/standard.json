@@ -1,6 +1,6 @@
 {
-  "$comment": "The base of the phocal-ai engineering standard. Profiles in profiles/ add to it. Keys under `check` are what the drift check compares; keys under `render` only seed new config files and are never drift. Change it only with a CHANGELOG.md entry and a version bump.",
-  "version": "2.0.0",
+  "$comment": "The base of the phocal-ai engineering standard. Profiles in profiles/ add to it. Keys under `check` are what the drift check compares; keys under `render` only seed new config files (and the tools those files run, such as turbo for the rendered `check`) and are never drift. Change it only with a CHANGELOG.md entry and a version bump.",
+  "version": "2.1.0",
   "check": {
     "runtime": {
       "node": "24",
@@ -92,7 +92,19 @@
       "lint:fix": "oxlint --type-aware --disable-nested-config --fix",
       "format": "oxfmt --write .",
       "format:check": "oxfmt --check .",
-      "check": "pnpm format:check && turbo run //#lint typecheck test"
+      "check": "pnpm format:check && pnpm standard && turbo run //#lint typecheck test",
+      "standard": "node .claude/standard.mjs check"
+    },
+    "devDependencies": {
+      "turbo": "^2.11.14"
+    },
+    "turbo": {
+      "$schema": "https://turborepo.com/schema.json",
+      "tasks": {
+        "//#lint": { "cache": false },
+        "typecheck": { "dependsOn": ["^typecheck"], "outputs": [] },
+        "test": { "outputs": [] }
+      }
     },
     "oxlint": {
       "rules": {
