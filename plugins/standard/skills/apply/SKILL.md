@@ -26,7 +26,7 @@ Read `.claude/standard.json`. If it is missing, write one:
 - `profiles`: `base` plus each that fits (`ls ${CLAUDE_PLUGIN_ROOT}/standard/profiles`): `effect` when the code uses Effect, `node` when Node runs `.ts` sources directly, `react`, `next`, `tailwind`. Read each profile's `$comment`. Ask the person only when the code does not settle it.
 - `files`: only for a path that differs from the default (`package.json`, `tsconfig.base.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `.claude/settings.json`), for example `"tsconfig": "config/typescript-config/base.json"`.
 - `gate`: the one command that runs format check, lint, typecheck and tests.
-- `hooks`: set one to `false` only when the repository has its own hook for the same job; say which in the change's description.
+- `hooks`: set one to `false` only when the repository has its own hook for the same job; say which in the change's description. To bring in `checkOnStop`, `proofOnStop` or `stampCommits` gradually, set it to `"observe"` first, review `.git/standard-hooks.log` after a week or two, then remove the key (or set `"enforce"` for `stampCommits`).
 
 ## 2. Where the repository stands
 

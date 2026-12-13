@@ -74,7 +74,7 @@ The generated `verify` skill is committed with the repository, so it works witho
 
 ```json
 {
-  "standard": "2.4.0",
+  "standard": "2.4.1",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
@@ -92,7 +92,7 @@ The generated `verify` skill is committed with the repository, so it works witho
 ```
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
-- `hooks`: each defaults to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify` skill. Set one to `false` only when the repository has its own hook for the same job.
+- `hooks`: `installOnStart`, `checkOnStop` and `proofOnStop` each default to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify` skill. Set one to `false` only when the repository has its own hook for the same job. `checkOnStop` and `proofOnStop` also take `"observe"`: the hook logs what it would have blocked to `standard-hooks.log` in the git dir (`.git/` in a plain checkout) and blocks nothing, so a repository can review false positives before it enforces. `stampCommits` is off unless set to `"observe"` or `"enforce"`: at the end of a turn it asks each unpushed, non-merge commit made since the session started for a `Verified-by:` trailer (`/verify` with its evidence path, the commands that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. It asks once per HEAD, and only in a session the SessionStart hook recorded, so a session already running when the plugin was installed is never asked.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 
