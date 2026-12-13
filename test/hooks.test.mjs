@@ -160,6 +160,14 @@ describe("SessionStart hook", () => {
     rmSync(dir, { recursive: true })
   })
 
+  it("leaves a repository that has not adopted the standard alone", () => {
+    const { dir, bin } = fresh({})
+    rmSync(join(dir, ".claude/standard.json"))
+    assert.equal(start(dir, bin, { CLAUDE_CODE_REMOTE: "true" }), "")
+    assert.throws(() => execFileSync("cat", [join(dir, "pnpm-called")], { stdio: "ignore" }))
+    rmSync(dir, { recursive: true })
+  })
+
   it("does nothing with node_modules present or installOnStart off", () => {
     const installed = fresh({})
     mkdirSync(join(installed.dir, "node_modules"))

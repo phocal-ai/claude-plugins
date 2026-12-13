@@ -16,7 +16,7 @@ Note the `profiles` and the `overrides`. A difference the repository recorded as
 
 Look for earlier reviews of this change, in this conversation or on its pull request (its reviews and review comments, through `gh api`). Review has to converge, so when there are any:
 
-- Review only what changed since the last review (`git diff <reviewed commit>..HEAD`), and check that each earlier blocking finding was fixed. Don't raise again a finding that was fixed or that the author answered with a reason.
+- Review only what changed since the last review (`git diff <reviewed commit>..HEAD`); when that commit is gone after a rebase, review the full diff but still don't repeat settled findings, and check that each earlier blocking finding was fixed. Don't raise again a finding that was fixed or that the author answered with a reason.
 - Count the rounds. When this change has already been through three rounds of findings and fixes, don't send a fourth list. Say what keeps coming back, and ask the author to reconsider the approach, or a person to decide.
 
 ## 3. What the tools already say
