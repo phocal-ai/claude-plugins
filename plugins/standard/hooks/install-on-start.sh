@@ -14,16 +14,21 @@ INPUT=$(cat)
 
 cd "$(jq -r '.cwd // "."' <<<"$INPUT")" 2>/dev/null || exit 0
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null || true)
-[ -n "$ROOT" ] && [ -f "$ROOT/.claude/standard.json" ] && [ -f "$ROOT/package.json" ] || exit 0
+[ -n "$ROOT" ] && [ -f "$ROOT/.claude/standard.json" ] || exit 0
 cd "$ROOT"
 
-# Record where this session started, so the Stop hook's commit stamps (`stampCommits`) ask only about commits this
-# session made. A resumed session keeps its first record.
+# Record where and when this session started, so the Stop hook's commit stamps (`stampCommits`) ask only about
+# commits this session made. Kept in the common git dir, so a worktree finds it. A resumed session keeps its first
+# record; records older than 30 days are pruned.
 SESSION=$(jq -r '.session_id // empty' <<<"$INPUT" | tr -cd '[:alnum:]-')
+COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd)
+find "$COMMON" -maxdepth 1 -name 'standard-session-*' -mtime +30 -delete 2>/dev/null || true
 if [ -n "$SESSION" ] && HEAD_NOW=$(git rev-parse -q --verify HEAD); then
-  RECORD="$(git rev-parse --absolute-git-dir)/standard-session-$SESSION"
-  [ -f "$RECORD" ] || printf '%s\n' "$HEAD_NOW" >"$RECORD"
+  RECORD="$COMMON/standard-session-$SESSION"
+  [ -f "$RECORD" ] || printf '%s %s\n' "$HEAD_NOW" "$(date +%s)" >"$RECORD"
 fi
+
+[ -f package.json ] || exit 0
 
 [ "$(jq -r '.hooks.installOnStart != false' .claude/standard.json)" = "true" ] || exit 0
 [ -d node_modules ] && exit 0

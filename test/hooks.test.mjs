@@ -31,9 +31,9 @@ const repo = (declaration, { verifySkill = "verify" } = {}) => {
   return dir
 }
 
-/** Records the current HEAD as where session s1 started, as the SessionStart hook does. */
-const startSession = (dir) =>
-  writeFileSync(join(dir, ".git/standard-session-s1"), execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir }))
+/** Records the current HEAD and time as where session s1 started, as the SessionStart hook does. */
+const startSession = (dir, base = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).trim()) =>
+  writeFileSync(join(dir, ".git/standard-session-s1"), `${base} ${Math.floor(Date.now() / 1000)}\n`)
 
 /** Runs the hook; returns its decision ("block" or "") and reason, and fails on a non-zero exit. */
 const stop = (dir, { active = false, env = {}, session = "s1" } = {}) => {
@@ -49,11 +49,12 @@ const stop = (dir, { active = false, env = {}, session = "s1" } = {}) => {
   return JSON.parse(result.stdout)
 }
 
-/** Commits a change with the given message. */
-const commit = (dir, message) => {
+/** Commits a change with the given message, optionally with an older committer date. */
+const commit = (dir, message, date) => {
   writeFileSync(join(dir, "b.ts"), `${message}\n`)
   execFileSync("git", ["add", "-A"], { cwd: dir })
-  execFileSync("git", ["commit", "-qm", message], { cwd: dir })
+  const env = date ? { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } : process.env
+  execFileSync("git", ["commit", "-qm", message], { cwd: dir, env })
 }
 
 describe("Stop hook", () => {
@@ -155,6 +156,7 @@ describe("Stop hook", () => {
     const again = stop(enforce)
     assert.equal(again.decision, "block", "a new HEAD is asked again")
     assert.doesNotMatch(again.reason, /^\S+ stamped change$/m, "a stamped commit is not listed")
+    assert.match(again.reason, /^\S+ unstamped change$/m, "the unstamped commit is still listed")
     assert.equal(stop(enforce, { session: "other" }).decision, "", "a session with no start record is not asked")
     rmSync(enforce, { recursive: true })
 
@@ -168,10 +170,7 @@ describe("Stop hook", () => {
 
   it("carries the stamp request along with a failing gate, and asks it without node_modules", () => {
     const failing = repo({ gate: "echo boom; false", hooks: { stampCommits: "enforce" } })
-    writeFileSync(
-      join(failing, ".git/standard-session-s1"),
-      execFileSync("git", ["rev-parse", "HEAD"], { cwd: failing })
-    )
+    startSession(failing)
     commit(failing, "unstamped change")
     writeFileSync(join(failing, "a.ts"), "dirty\n")
     const { decision, reason } = stop(failing)
@@ -182,10 +181,51 @@ describe("Stop hook", () => {
 
     const bare = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
     rmSync(join(bare, "node_modules"), { recursive: true })
-    writeFileSync(join(bare, ".git/standard-session-s1"), execFileSync("git", ["rev-parse", "HEAD"], { cwd: bare }))
+    startSession(bare)
     commit(bare, "unstamped change")
     assert.match(stop(bare).reason, /unstamped change/)
     rmSync(bare, { recursive: true })
+  })
+
+  it("carries the stamp request along with the proof request", () => {
+    const dir = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    startSession(dir)
+    commit(dir, "unstamped change")
+    writeFileSync(join(dir, "a.ts"), "dirty\n")
+    const { decision, reason } = stop(dir)
+    assert.equal(decision, "block")
+    assert.match(reason, /verify/i)
+    assert.match(reason, /^\S+ unstamped change$/m)
+    rmSync(dir, { recursive: true })
+  })
+
+  it("leaves merges, merged-in and pre-session commits out of the stamp request", () => {
+    const dir = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore" })
+    git("checkout", "-qb", "old")
+    commit(dir, "old branch work", "2020-01-01T00:00:00Z")
+    git("checkout", "-q", "-")
+    startSession(dir)
+    git("merge", "-q", "--no-ff", "-m", "merge old", "old")
+    assert.equal(stop(dir).decision, "", "a merge and the commits it brings in are not asked")
+    git("checkout", "-q", "old")
+    assert.equal(stop(dir).decision, "", "an existing branch's commits are not asked")
+    commit(dir, "session work")
+    const { reason } = stop(dir)
+    assert.match(reason, /^\S+ session work$/m)
+    assert.doesNotMatch(reason, /old branch work/)
+    rmSync(dir, { recursive: true })
+  })
+
+  it("keeps the gate running when the recorded session HEAD no longer resolves", () => {
+    const dir = repo({ gate: "echo boom; false", hooks: { stampCommits: "enforce" } })
+    startSession(dir, "0123456789abcdef0123456789abcdef01234567")
+    writeFileSync(join(dir, "a.ts"), "dirty\n")
+    const { decision, reason } = stop(dir)
+    assert.equal(decision, "block")
+    assert.match(reason, /boom/)
+    assert.doesNotMatch(reason, /Verified-by/)
+    rmSync(dir, { recursive: true })
   })
 
   it("hashes untracked symlinks, broken links and nested repositories without crashing", () => {
@@ -261,8 +301,9 @@ describe("SessionStart hook", () => {
     rmSync(dir, { recursive: true })
   })
 
-  it("records the HEAD a session starts from, once", () => {
+  it("records the HEAD and time a session starts from, once, even without package.json", () => {
     const { dir, bin } = fresh({})
+    rmSync(join(dir, "package.json"))
     execFileSync(
       "git",
       ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "a"],
@@ -275,7 +316,8 @@ describe("SessionStart hook", () => {
       })
     run()
     const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" })
-    assert.equal(readFileSync(join(dir, ".git/standard-session-abc"), "utf8"), head)
+    const record = readFileSync(join(dir, ".git/standard-session-abc"), "utf8")
+    assert.match(record, new RegExp(`^${head.trim()} \\d+\\n$`))
     execFileSync(
       "git",
       ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "b"],
@@ -284,7 +326,7 @@ describe("SessionStart hook", () => {
     run()
     assert.equal(
       readFileSync(join(dir, ".git/standard-session-abc"), "utf8"),
-      head,
+      record,
       "a resumed session keeps its record"
     )
     rmSync(dir, { recursive: true })
