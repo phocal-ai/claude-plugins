@@ -17,7 +17,7 @@ The `effect` profile vendors the Effect source at `repos/effect/`: a squashed `g
 2. `repos/effect/MIGRATION.md` and `repos/effect/migration/v3-to-v4.md` for any v3 name.
 3. `repos/effect/packages/*/src` for the implementation.
 
-When the check reports `source.effect` as drift, the vendored copy is a different version from the installed one: say so, and read `node_modules/effect/` (its `CHANGELOG.md` and `src/`) until `/standard:apply` brings it back. A repository that declined the subtree has an override for `source.effect`; read `node_modules/effect/` there.
+When the check reports `source.effect` as drift, the vendored copy is missing or at a different version from the installed one (the drift line says which): say so, and read `node_modules/effect/` (its `CHANGELOG.md` and `src/`) until `/standard:apply` brings it back. A repository that declined the subtree has an override for `source.effect`; read `node_modules/effect/` there.
 
 ## Shapes
 

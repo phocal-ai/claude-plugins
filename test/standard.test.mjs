@@ -166,6 +166,42 @@ describe("compare", () => {
     })
     assert.deepEqual(sourceDrift(current), [])
 
+    // The lockfile decides before the install does, so a fresh clone and an installed one agree.
+    const lock = `lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      effect:\n        specifier: ^4.1.0\n        version: 4.2.1(typescript@7.0.2)\n      effect-extra:\n        specifier: ^9.0.0\n        version: 9.9.9\n\npackages:\n\n  effect@4.9.9:\n    resolution: {integrity: x}\n`
+    const locked = (vendored, extra = {}) =>
+      withEffect((files) => {
+        files["pnpm-lock.yaml"] = lock
+        files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return { ...files, ...extra }
+      })
+    assert.deepEqual(sourceDrift(locked("4.2.1")), [])
+    assert.deepEqual(sourceDrift(locked("4.1.0")), [["effect@4.2.1 at repos/effect", "effect@4.1.0"]])
+    const staleInstall = { "node_modules/effect/package.json": { name: "effect", version: "4.1.9" } }
+    assert.deepEqual(sourceDrift(locked("4.2.1", staleInstall)), [])
+
+    // A range that names no version, with no lockfile and no install: a missing source is still drift.
+    const loose = (vendored) =>
+      conformingRepo(["base", "effect"], (files) => {
+        files["package.json"].dependencies = { effect: "^4" }
+        if (vendored) files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return files
+      })
+    assert.deepEqual(sourceDrift(loose()), [["effect@<installed version> at repos/effect", "missing"]])
+    assert.deepEqual(sourceDrift(loose("4.2.1")), [])
+
+    // Pre-releases order by their identifiers: beta.12 is newer than beta.5, and the release newer than both.
+    const prerelease = (a, b, vendored) =>
+      conformingRepo(["base", "effect"], (files) => {
+        files["package.json"].dependencies = { effect: a }
+        files["pnpm-workspace.yaml"] = "packages:\n  - packages/*\n"
+        files["packages/a/package.json"] = { name: "a", dependencies: { effect: b } }
+        files["repos/effect/packages/effect/package.json"] = { name: "effect", version: vendored }
+        return files
+      })
+    assert.deepEqual(sourceDrift(prerelease("4.0.0-beta.5", "4.0.0-beta.12", "4.0.0-beta.12")), [])
+    assert.deepEqual(sourceDrift(prerelease("4.0.0", "4.0.0-beta.12", "4.0.0")), [])
+    assert.deepEqual(sourceDrift(prerelease("4.0.0-beta.12", "4.0.0", "4.0.0")), [])
+
     // No Effect dependency: nothing to vendor.
     assert.deepEqual(sourceDrift(conformingRepo(["base", "effect"])), [])
 

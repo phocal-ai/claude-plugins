@@ -19,7 +19,7 @@ Report how the current repository differs from the standard. Read-only: change n
 2. Report, shortest first:
    - The applied version and the newest one, and the CHANGELOG entries in between (`${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md`), one line each.
    - Each drift path: what the standard expects, what the repository has, and whether `/standard:apply` would fix it mechanically or it needs a decision.
-   - A `source.*` drift (the vendored Effect source is missing or at another version than the installed one) is always mechanical: `/standard:apply` pulls the subtree at the right tag. Until then, Claude reads `node_modules/effect/` instead.
+   - A `source.*` drift (the vendored Effect source is missing or at another version than the installed one) is mechanical when `repos/effect/` is absent or is already the subtree: `/standard:apply` adds or pulls it at the right tag. A copy added another way has to be removed first, and a repository that cannot vendor needs an override: both are decisions for the person. Until then, Claude reads `node_modules/effect/` instead.
    - Overrides that are unused (remove them), invalid (no reason) or due for review.
 
 3. Recommend one next step: nothing, `/standard:apply`, or a decision for the person.

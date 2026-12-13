@@ -161,30 +161,77 @@ const readTsconfig = (path) => {
 /** Directories of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
 const workspaceDirs = (repo) => workspaceManifests(repo).map(dirname)
 
-const newest = (versions) => versions.toSorted((a, b) => compareVersions(b, a))[0]
+const EXACT = /\d+\.\d+\.\d+(?:-[\w.]+)?/
+
+/** Orders two exact versions, pre-release identifiers included (`4.0.0-beta.5` < `4.0.0-beta.12` < `4.0.0`). */
+const compareExact = (a, b) => {
+  const core = compareVersions(a, b)
+  if (core !== 0) return core
+  const pa = a.split("-").slice(1).join("-")
+  const pb = b.split("-").slice(1).join("-")
+  if (pa === "" || pb === "") return pa === pb ? 0 : pa === "" ? 1 : -1
+  const ia = pa.split(".")
+  const ib = pb.split(".")
+  for (let i = 0; i < Math.min(ia.length, ib.length); i++) {
+    if (ia[i] === ib[i]) continue
+    const numeric = [/^\d+$/.test(ia[i]), /^\d+$/.test(ib[i])]
+    if (numeric[0] && numeric[1]) return Number(ia[i]) - Number(ib[i])
+    if (numeric[0] !== numeric[1]) return numeric[0] ? -1 : 1
+    return ia[i] < ib[i] ? -1 : 1
+  }
+  return ia.length - ib.length
+}
+
+const newest = (versions) => versions.toSorted((a, b) => compareExact(b, a))[0]
+
+/** The versions pnpm-lock.yaml resolves `name` to across its importers, read without a YAML parser. */
+const lockedVersions = (repo, name) => {
+  const file = join(repo, "pnpm-lock.yaml")
+  if (!existsSync(file)) return []
+  const out = []
+  let inside = false
+  let entry = false
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (/^\S/.test(line)) {
+      inside = /^importers:\s*$/.test(line)
+      continue
+    }
+    if (!inside) continue
+    const key = /^ {6}['"]?([^'":\s]+)['"]?:\s*$/.exec(line)
+    if (key) {
+      entry = key[1] === name
+      continue
+    }
+    if (!/^ {8}\S/.test(line)) entry = false
+    const version = entry ? /^ {8}version:\s*['"]?(\d+\.\d+\.\d+(?:-[\w.]+)?)/.exec(line) : null
+    if (version) out.push(version[1])
+  }
+  return out
+}
 
 /**
- * The version of `name` the repository runs: the newest that an installed copy (`node_modules/<name>`) next to
- * a manifest declaring it reports, else the newest version those manifests name. Undefined when none declares it.
+ * The version of `name` the repository runs, the same for a commit with or without an install: the newest
+ * pnpm-lock.yaml resolves, else the newest that an installed copy (`node_modules/<name>`) next to a manifest
+ * declaring it reports, else the newest version those manifests name. `declared` says whether any manifest
+ * names the package; `version` is undefined when one does and nothing says which version (`^4`, a tag).
  */
-const installedVersion = (repo, manifests, dirs, name) => {
-  const declared = []
+const installedVersion = (repo, entries, name) => {
+  const named = []
   const installed = []
-  const all = [
-    { manifest: manifests[0], dir: repo },
-    ...manifests.slice(1).map((m, i) => ({ manifest: m, dir: dirs[i] }))
-  ]
-  for (const { manifest, dir } of all) {
+  let declared = false
+  for (const { manifest, dir } of entries) {
     const spec =
       manifest?.dependencies?.[name] ?? manifest?.devDependencies?.[name] ?? manifest?.peerDependencies?.[name]
     if (typeof spec !== "string") continue
+    declared = true
     const copy = readJsonIfExists(join(dir, "node_modules", name, "package.json"))
     if (typeof copy?.version === "string") installed.push(copy.version)
     const version = spec.startsWith("catalog:") ? catalogVersion(repo, name, spec) : spec
-    const exact = version === undefined ? null : /\d+\.\d+\.\d+(?:-[\w.]+)?/.exec(version)
-    if (exact) declared.push(exact[0])
+    const exact = version === undefined ? null : EXACT.exec(version)
+    if (exact) named.push(exact[0])
   }
-  return newest(installed) ?? newest(declared)
+  if (!declared) return { declared, version: undefined }
+  return { declared, version: newest(lockedVersions(entries[0].dir, name)) ?? newest(installed) ?? newest(named) }
 }
 
 /** package.json files of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
@@ -372,11 +419,17 @@ export const compare = (repo, standard, declaration) => {
 
   // vendored sources: the upstream repository at the version of the package the repository installs
   for (const [name, source] of Object.entries(want.source ?? {})) {
-    const installed = installedVersion(repo, [pkg, ...workspace], workspaceDirs(repo), name)
-    if (installed === undefined) continue
-    const expected = `${source.ref.replace("{version}", installed)} at ${source.prefix}`
+    const dirs = workspaceDirs(repo)
+    const { declared, version } = installedVersion(
+      repo,
+      [{ manifest: pkg, dir: dirname(pkgFile) }, ...workspace.map((manifest, i) => ({ manifest, dir: dirs[i] }))],
+      name
+    )
+    if (!declared) continue
     const manifest = readJsonIfExists(join(repo, source.prefix, source.manifest))
-    if (manifest?.version !== installed) {
+    // A range such as ^4 with no lockfile and no install names no version: only a missing source is provable.
+    if (version === undefined ? manifest === undefined : manifest?.version !== version) {
+      const expected = `${source.ref.replace("{version}", version ?? "<installed version>")} at ${source.prefix}`
       add(`source.${name}`, expected, manifest === undefined ? "missing" : `${name}@${manifest.version}`, source.prefix)
     }
   }
