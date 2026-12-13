@@ -31,13 +31,17 @@ const repo = (declaration, { verifySkill = "verify" } = {}) => {
   return dir
 }
 
+/** Records the current HEAD as where session s1 started, as the SessionStart hook does. */
+const startSession = (dir) =>
+  writeFileSync(join(dir, ".git/standard-session-s1"), execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir }))
+
 /** Runs the hook; returns its decision ("block" or "") and reason, and fails on a non-zero exit. */
-const stop = (dir, { active = false, env = {} } = {}) => {
+const stop = (dir, { active = false, env = {}, session = "s1" } = {}) => {
   // The hook skips itself in GitHub Actions, so the runner's GITHUB_ACTIONS must not reach it.
   const { GITHUB_ACTIONS: _, ...inherited } = process.env
   const result = spawnSync("bash", [HOOK], {
     env: { ...inherited, ...env },
-    input: JSON.stringify({ cwd: dir, stop_hook_active: active }),
+    input: JSON.stringify({ cwd: dir, stop_hook_active: active, session_id: session }),
     encoding: "utf8"
   })
   assert.equal(result.status, 0, result.stderr)
@@ -132,28 +136,56 @@ describe("Stop hook", () => {
     rmSync(proof, { recursive: true })
   })
 
-  it("asks unpushed commits for a Verified-by trailer only when stampCommits is on", () => {
+  it("asks this session's unpushed commits for a Verified-by trailer only when stampCommits is on", () => {
     const off = repo({ gate: "true" })
+    startSession(off)
     commit(off, "change")
     assert.equal(stop(off).decision, "")
     rmSync(off, { recursive: true })
 
     const enforce = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    startSession(enforce)
     commit(enforce, "unstamped change")
     const first = stop(enforce)
     assert.equal(first.decision, "block")
     assert.match(first.reason, /unstamped change/)
-    assert.match(first.reason, /init/, "the initial commit is not on a remote either")
+    assert.doesNotMatch(first.reason, /init/, "commits from before the session are left alone")
     assert.equal(stop(enforce).decision, "", "the same HEAD is not asked again")
     commit(enforce, "stamped change\n\nVerified-by: pnpm check")
-    assert.doesNotMatch(stop(enforce).reason, /^\S+ stamped change$/m, "a stamped commit is not listed")
+    const again = stop(enforce)
+    assert.equal(again.decision, "block", "a new HEAD is asked again")
+    assert.doesNotMatch(again.reason, /^\S+ stamped change$/m, "a stamped commit is not listed")
+    assert.equal(stop(enforce, { session: "other" }).decision, "", "a session with no start record is not asked")
     rmSync(enforce, { recursive: true })
 
     const observe = repo({ gate: "true", hooks: { stampCommits: "observe" } })
+    startSession(observe)
     commit(observe, "unstamped change")
     assert.equal(stop(observe).decision, "")
     assert.match(readFileSync(join(observe, ".git/standard-hooks.log"), "utf8"), /"hook":"stampCommits"/)
     rmSync(observe, { recursive: true })
+  })
+
+  it("carries the stamp request along with a failing gate, and asks it without node_modules", () => {
+    const failing = repo({ gate: "echo boom; false", hooks: { stampCommits: "enforce" } })
+    writeFileSync(
+      join(failing, ".git/standard-session-s1"),
+      execFileSync("git", ["rev-parse", "HEAD"], { cwd: failing })
+    )
+    commit(failing, "unstamped change")
+    writeFileSync(join(failing, "a.ts"), "dirty\n")
+    const { decision, reason } = stop(failing)
+    assert.equal(decision, "block")
+    assert.match(reason, /boom/)
+    assert.match(reason, /Verified-by/)
+    rmSync(failing, { recursive: true })
+
+    const bare = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    rmSync(join(bare, "node_modules"), { recursive: true })
+    writeFileSync(join(bare, ".git/standard-session-s1"), execFileSync("git", ["rev-parse", "HEAD"], { cwd: bare }))
+    commit(bare, "unstamped change")
+    assert.match(stop(bare).reason, /unstamped change/)
+    rmSync(bare, { recursive: true })
   })
 
   it("hashes untracked symlinks, broken links and nested repositories without crashing", () => {
@@ -226,6 +258,35 @@ describe("SessionStart hook", () => {
     rmSync(join(dir, ".claude/standard.json"))
     assert.equal(start(dir, bin, { CLAUDE_CODE_REMOTE: "true" }), "")
     assert.throws(() => execFileSync("cat", [join(dir, "pnpm-called")], { stdio: "ignore" }))
+    rmSync(dir, { recursive: true })
+  })
+
+  it("records the HEAD a session starts from, once", () => {
+    const { dir, bin } = fresh({})
+    execFileSync(
+      "git",
+      ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "a"],
+      { cwd: dir }
+    )
+    const run = () =>
+      spawnSync("bash", [START], {
+        input: JSON.stringify({ cwd: dir, session_id: "abc" }),
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }
+      })
+    run()
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" })
+    assert.equal(readFileSync(join(dir, ".git/standard-session-abc"), "utf8"), head)
+    execFileSync(
+      "git",
+      ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "b"],
+      { cwd: dir }
+    )
+    run()
+    assert.equal(
+      readFileSync(join(dir, ".git/standard-session-abc"), "utf8"),
+      head,
+      "a resumed session keeps its record"
+    )
     rmSync(dir, { recursive: true })
   })
 

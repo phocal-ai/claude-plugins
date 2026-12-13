@@ -10,7 +10,7 @@
 # Turned off with `"hooks": { "proofOnStop": false }`.
 #
 # Each check can also be set to "observe" (log what it would have blocked, block nothing), and an opt-in third check,
-# `stampCommits`, asks unpushed commits for a `Verified-by:` trailer.
+# `stampCommits`, asks this session's unpushed commits for a `Verified-by:` trailer.
 set -euo pipefail
 INPUT=$(cat)
 
@@ -31,39 +31,54 @@ mode() {
 }
 log() {
   jq -cn --arg hook "$1" --arg detail "$2" '{ time: (now | todate), hook: $hook, would: "block", detail: $detail }' \
-    >>"$(git rev-parse --git-dir)/standard-hooks.log"
+    >>"$(git rev-parse --absolute-git-dir)/standard-hooks.log"
 }
-# Commit stamps, off unless `"stampCommits"` is "observe" or "enforce": each commit Claude made that is not on a
-# remote yet says how it was verified, in a `Verified-by:` trailer (`/verify` with its evidence path, the commands
-# that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. Asked once per HEAD.
+# Commit stamps, off unless `"stampCommits"` is "observe" or "enforce": each commit this session made that is not
+# on a remote yet says how it was verified, in a `Verified-by:` trailer (`/verify` with its evidence path, the
+# commands that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. "This
+# session" starts at the HEAD the SessionStart hook recorded for it; without that record, nothing is asked. Merge
+# commits are left out. Asked once per HEAD; in enforce mode the request rides along with any other block, so it
+# never costs the gate its turn.
+GITDIR=$(git rev-parse --absolute-git-dir)
+STAMP_TEXT=""
 STAMP_MODE=$(jq -r '.hooks.stampCommits // false | if . == "observe" or . == "enforce" then . else "off" end' .claude/standard.json)
-if [ "$STAMP_MODE" != "off" ] && git rev-parse -q --verify HEAD >/dev/null; then
-  UNSTAMPED=$(git rev-list --max-count=20 HEAD --not --remotes 2>/dev/null | while read -r commit; do
-    git log -1 --format=%B "$commit" | grep -q 'Verified-by:' || git log -1 --format='%h %s' "$commit"
+SESSION=$(jq -r '.session_id // empty' <<<"$INPUT" | tr -cd '[:alnum:]-')
+BASE=$( [ -n "$SESSION" ] && cat "$GITDIR/standard-session-$SESSION" 2>/dev/null || true)
+if [ "$STAMP_MODE" != "off" ] && [ -n "$BASE" ] && HEAD_NOW=$(git rev-parse -q --verify HEAD); then
+  UNSTAMPED=$(git rev-list --no-merges --max-count=20 "$BASE..HEAD" --not --remotes 2>/dev/null | while read -r commit; do
+    [ -n "$(git log -1 --format='%(trailers:key=Verified-by,valueonly)' "$commit")" ] || git log -1 --format='%h %s' "$commit"
   done)
-  STAMPED_AT="$(git rev-parse --git-dir)/standard-stamp-head"
-  HEAD_NOW=$(git rev-parse HEAD)
-  if [ -n "$UNSTAMPED" ] && [ "$(cat "$STAMPED_AT" 2>/dev/null || true)" != "$HEAD_NOW" ]; then
-    printf '%s\n' "$HEAD_NOW" >"$STAMPED_AT"
+  SEEN_STAMP="$GITDIR/standard-stamp-$STAMP_MODE"
+  if [ -n "$UNSTAMPED" ] && [ "$(cat "$SEEN_STAMP" 2>/dev/null || true)" != "$HEAD_NOW" ]; then
+    printf '%s\n' "$HEAD_NOW" >"$SEEN_STAMP"
     if [ "$STAMP_MODE" = "observe" ]; then
       log stampCommits "unpushed commits without Verified-by: $(tr '\n' ';' <<<"$UNSTAMPED")"
     else
-      jq -n --arg reason "These commits are not pushed yet and do not say how they were verified:
+      STAMP_TEXT="These commits from this session are not pushed yet and do not say how they were verified:
 $UNSTAMPED
-
-Add a Verified-by: trailer to each (git commit --amend for the last one, git rebase for older ones): /verify with its evidence path, the commands or tests that ran, or none with the reason. Then finish." '{ decision: "block", reason: $reason }'
-      exit 0
+Add a Verified-by: trailer to each (git commit --amend for the last one, git rebase for older ones): /verify with its evidence path, the commands or tests that ran, or none with the reason."
     fi
   fi
 fi
 
-[ -d node_modules ] || exit 0
-CHECK_MODE=$(mode checkOnStop)
-[ "$CHECK_MODE" = "off" ] && exit 0
+# Block with a reason, carrying a pending stamp request along; or, with nothing else to say, block for the stamp
+# request alone.
+block() {
+  jq -n --arg reason "$1${STAMP_TEXT:+
 
-if [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
+$STAMP_TEXT}" '{ decision: "block", reason: $reason }'
   exit 0
-fi
+}
+finish() {
+  [ -n "$STAMP_TEXT" ] && { local text=$STAMP_TEXT; STAMP_TEXT=""; block "$text"; }
+  exit 0
+}
+
+[ -d node_modules ] || finish
+CHECK_MODE=$(mode checkOnStop)
+[ "$CHECK_MODE" = "off" ] && finish
+
+[ -n "$(git status --porcelain --untracked-files=normal)" ] || finish
 
 VERIFY_NAME=""
 for skill in .claude/skills/verify/SKILL.md .claude/skills/verify-*/SKILL.md; do
@@ -92,19 +107,18 @@ GATE=$(jq -r '.gate // "pnpm check"' .claude/standard.json)
 if ! CHECK_OUTPUT=$(bash -c "$GATE" 2>&1); then
   if [ "$CHECK_MODE" = "observe" ]; then
     log checkOnStop "$GATE failed: $(tail -n 5 <<<"$CHECK_OUTPUT")"
-    exit 0
+    finish
   fi
-  jq -n --arg reason "$GATE failed. Fix it before finishing, or say why it cannot pass. Once it passes, meet the proof bar.
+  block "$GATE failed. Fix it before finishing, or say why it cannot pass. Once it passes, meet the proof bar.
 
 $(proof_bar)
 
-$(tail -n 60 <<<"$CHECK_OUTPUT")" '{ decision: "block", reason: $reason }'
-  exit 0
+$(tail -n 60 <<<"$CHECK_OUTPUT")"
 fi
 
-[ -n "$VERIFY_NAME" ] || exit 0
+[ -n "$VERIFY_NAME" ] || finish
 PROOF_MODE=$(mode proofOnStop)
-[ "$PROOF_MODE" = "off" ] && exit 0
+[ "$PROOF_MODE" = "off" ] && finish
 
 # Ask once per tree state: the diff against HEAD plus each untracked path with its content (a symlink by its
 # target; a directory, such as a nested repository, by its name only), hashed. Kept in the git dir, so it never
@@ -116,16 +130,14 @@ STATE=$({
     if [ -L "$path" ]; then readlink -- "$path" || true; elif [ -f "$path" ]; then git hash-object -- "$path" || true; fi
   done
 } | git hash-object --stdin)
-SEEN="$(git rev-parse --git-dir)/standard-proof-bar"
-[ "$(cat "$SEEN" 2>/dev/null || true)" = "$STATE" ] && exit 0
+SEEN="$GITDIR/standard-proof-bar"
+[ "$(cat "$SEEN" 2>/dev/null || true)" = "$STATE" ] && finish
 printf '%s\n' "$STATE" >"$SEEN"
 
 if [ "$PROOF_MODE" = "observe" ]; then
   log proofOnStop "$GATE passed; would ask for the proof bar with /$VERIFY_NAME"
-  exit 0
+  finish
 fi
 
-jq -n --arg reason "$GATE passed. $(proof_bar)
-If this turn already proved it, or changed nothing a user can see (docs, config, tests only), say so in one line and stop." \
-  '{ decision: "block", reason: $reason }'
-exit 0
+block "$GATE passed. $(proof_bar)
+If this turn already proved it, or changed nothing a user can see (docs, config, tests only), say so in one line and stop."
