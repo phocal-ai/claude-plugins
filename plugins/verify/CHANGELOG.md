@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 (2026-12-13)
+
+- The generated skill is now `.claude/skills/verify/` with `name: verify`, not `verify-<app>`. Claude Code gives that name special treatment: a project skill named `verify` replaces the bundled `/verify`, and Claude Code's commit instructions tell Claude to run it before each commit that changes more than docs or tests (Claude Code v2.1.286 or later, and only while Claude may invoke it, so the skill sets no `disable-model-invocation`). A `verify-<app>` skill got neither.
+- `/verify:create` treats a `verify` skill the bundled `/verify` recorded, with no feature map, as hand-written and replaces it. It leaves a `run-<name>` skill from `/run-skill-generator` in place and carries its launch steps into Launch.
+- Migration: `/verify:maintain` renames a `verify-<app>` skill with `git mv` to `.claude/skills/verify/`, sets `name: verify` and updates references in the same PR. `/verify:create` does the rename as its own PR when it finds one.
+
 ## 1.2.0 (2026-12-13)
 
 - `/verify:create` proves the generated skill can be trusted before handing it over: after the first end-to-end run, it drives the same feature twice more from a fresh launch, and all three runs must reach the same end state. A flaky drive is fixed at its cause, never with a fixed sleep or a retry. The skill's Launch section records how long launch and one drive take. Drives wait on stated conditions, not sleeps.

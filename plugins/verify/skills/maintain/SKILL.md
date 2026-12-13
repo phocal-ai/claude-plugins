@@ -20,11 +20,11 @@ Broken product behavior is reported in any of the three, never fixed here.
 
 ## Edit scope
 
-Edit only the verification skill's own directory: its `SKILL.md`, `features/` and any helper scripts it owns. Never edit product code during a run. A behavior the map describes that the app no longer does is either doc drift (fix the map) or a product regression (report it, do not paper over it in docs).
+Edit only the verification skill's own directory: its `SKILL.md`, `features/` and any helper scripts it owns, plus references to its old name when the run renames a verify 1.x skill. Never edit product code during a run. A behavior the map describes that the app no longer does is either doc drift (fix the map) or a product regression (report it, do not paper over it in docs).
 
 ## Pass
 
-0. **Locate the target.** Find the verification skill to maintain: the repository-local skill whose body has Launch and Drive sections and a feature map, usually `.claude/skills/verify-*/`. Several candidates: ask which one. None, or only a hand-written one with no feature map: stop and point at `/verify:create`, which replaces a hand-written skill, instead of inventing a target.
+0. **Locate the target.** Find the verification skill to maintain: the repository-local skill whose body has Launch and Drive sections and a feature map, usually `.claude/skills/verify/`. One from verify 1.x at `.claude/skills/verify-<app>/` gets renamed in this run's PR: `git mv` to `.claude/skills/verify/`, `name: verify` in its frontmatter, and every reference to the old name updated, so Claude Code runs it before commits. Several candidates: ask which one. None, or only a hand-written one with no feature map: stop and point at `/verify:create`, which replaces a hand-written skill, instead of inventing a target.
 
 1. **Index hygiene.** Read the feature map README and list its sibling files. Fix missing, extra, duplicate or dead entries. Lightweight; no generated inventory.
 

@@ -3,7 +3,7 @@
 Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with two plugins:
 
 - **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
-- **`verify`**: proof in the running app. It generates each repository's own `verify-<app>` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
+- **`verify`**: proof in the running app. It generates each repository's own `verify` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
 
 ## How it works
 
@@ -62,18 +62,18 @@ The hooks act only in a repository with `.claude/standard.json`, and only with t
 
 A passing gate says the code compiles, lints and passes its tests. It does not say the feature works. The `verify` plugin makes "prove it in the app" a step any agent can run in a repository, adapted from the verification skills in Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT; see `plugins/verify/NOTICE`).
 
-| Piece              | What it does                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/verify:create`   | Writes the repository's own `.claude/skills/verify-<app>/`: Launch, Doctor, Drive, Evidence, Cleanup and Helpers sections (plus Faults when the app must survive them) from the real repository, plus a feature map that links features to formal invariants when the repository has them. Replaces a hand-written verify skill in place. Runs it once end to end before handing it over |
-| `/verify:maintain` | Reads every mapped feature from source, drives every one live, and opens at most one PR that corrects the skill, adding fault journeys and invariant links the map lacks. Reports broken features, never touches product code                                                                                                                                                            |
+| Piece              | What it does                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/verify:create`   | Writes the repository's own `.claude/skills/verify/`: Launch, Doctor, Drive, Evidence, Cleanup and Helpers sections (plus Faults when the app must survive them) from the real repository, plus a feature map that links features to formal invariants when the repository has them. Replaces a hand-written verify skill in place. Runs it once end to end before handing it over |
+| `/verify:maintain` | Reads every mapped feature from source, drives every one live, and opens at most one PR that corrects the skill, adding fault journeys and invariant links the map lacks. Reports broken features, never touches product code                                                                                                                                                      |
 
-The generated `verify-<app>` skill is committed with the repository, so it works without this plugin. With the `standard` plugin, the Stop hook names it in the proof bar and `/standard:review` drives the features a change touches.
+The generated `verify` skill is committed with the repository, so it works without this plugin. Its name is the one Claude Code looks for: a project skill named `verify` replaces the bundled `/verify`, and Claude Code's commit instructions have Claude run it before each commit that changes more than docs or tests. With the `standard` plugin, the Stop hook names it in the proof bar and `/standard:review` drives the features a change touches.
 
 ## `.claude/standard.json`
 
 ```json
 {
-  "standard": "2.2.1",
+  "standard": "2.2.2",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
@@ -91,7 +91,7 @@ The generated `verify-<app>` skill is committed with the repository, so it works
 ```
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
-- `hooks`: each defaults to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify-<app>` skill. Set one to `false` only when the repository has its own hook for the same job.
+- `hooks`: each defaults to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify` skill. Set one to `false` only when the repository has its own hook for the same job.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

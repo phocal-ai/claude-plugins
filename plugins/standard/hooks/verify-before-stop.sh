@@ -4,8 +4,9 @@
 # Actions (routines run the gate themselves), when re-prompted once already, and when the repository turned it
 # off (`"hooks": { "checkOnStop": false }`, for a repository with a gate hook of its own).
 #
-# When the gate passes and the repository has a verification skill (.claude/skills/verify-*/, from
-# /verify:create), block once more with the proof bar: a passing gate is not proof the change works. Asked once
+# When the gate passes and the repository has a verification skill (.claude/skills/verify/ from /verify:create,
+# or .claude/skills/verify-*/ from verify 1.x), block once more with the proof bar: a passing gate is not proof the
+# change works. Asked once
 # per state of the working tree, so a later turn that changes nothing is not asked again. Turned off with
 # `"hooks": { "proofOnStop": false }`.
 set -euo pipefail
@@ -25,9 +26,11 @@ if [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
 fi
 
 VERIFY_NAME=""
-for skill in .claude/skills/verify-*/SKILL.md; do
-  [ -f "$skill" ] && VERIFY_NAME=$(basename "$(dirname "$skill")")
-  break
+for skill in .claude/skills/verify/SKILL.md .claude/skills/verify-*/SKILL.md; do
+  if [ -f "$skill" ]; then
+    VERIFY_NAME=$(basename "$(dirname "$skill")")
+    break
+  fi
 done
 
 # The proof bar, adapted from pstack's "Verify the result" guide (Lauren Tan, MIT; see the plugin's NOTICE).
