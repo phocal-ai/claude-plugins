@@ -1,4 +1,16 @@
 {
+  "extraKnownMarketplaces": {
+    "phocal-engineering": {
+      "source": {
+        "source": "github",
+        "repo": "phocal-ai/claude-plugins"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "standard@phocal-engineering": true
+  },
   "permissions": {
     "deny": [
       "Bash(npm install:*)",

@@ -6,6 +6,13 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.2.0 (2026-12-13)
+
+The marketplace is now `phocal-engineering`, freeing `phocal` for a plugin for phocal's users, and the standard checks that a repository's settings use it.
+
+- New check `claude.marketplace`: `.claude/settings.json` adds the `phocal-engineering` marketplace (`phocal-ai/claude-plugins`) and enables `standard@phocal-engineering`. An entry for the same repository under another name, and any plugin enabled from it or from the retired name `phocal`, is drift. Render writes the marketplace and `enabledPlugins` into the settings, so `/standard:new` and the fixtures take it from the standard.
+- Migration, by hand, before anything else: Claude Code finds a marketplace only under the name its `marketplace.json` declares, so a repository still on `phocal` stops loading the plugin (its hooks and commands, `/standard:apply` included) until its settings change. In `.claude/settings.json`, rename the `phocal` key under `extraKnownMarketplaces` to `phocal-engineering`, and each `<plugin>@phocal` key under `enabledPlugins` to `<plugin>@phocal-engineering` (for example `verify@phocal`). Then run `/standard:apply` to move to 2.2.0. Each contributor runs `claude plugin install standard@phocal-engineering --scope project` (and the same for `verify`), and may drop the old one with `claude plugin marketplace remove phocal`. An organization owner renames the same keys in the server-managed settings, which the scheduled drift run and other cloud sessions use.
+
 ## 2.1.1 (2026-12-13)
 
 The Stop hook holds changes to a proof bar, and `/standard:review` proves changed features in the running app when the repository has a verification skill from the new `verify` plugin.

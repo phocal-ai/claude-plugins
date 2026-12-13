@@ -55,14 +55,14 @@ Work through the drift list. For each path, change the repository's own config t
 
   `pull` needs the earlier squash commit in history, so in a shallow clone run `git fetch --unshallow` first; if the copy was added another way, remove `repos/effect` in one commit and `add` again. Keep the copy out of everything that is not reading: add `repos/**` to `ignorePatterns` in `.oxlintrc.json` and `.oxfmtrc.json` (a freshly rendered config has it, an existing one does not, and the check does not report it); also exclude it from vitest (`test.exclude`), from every tsconfig (out of `include`, or in `exclude` when `include` is absent or wide), from `pnpm-workspace.yaml` packages and turbo, and mark it `repos/** linguist-generated` in `.gitattributes` so reviews collapse it. Never edit files under `repos/`. A repository that cannot vendor (size, licence review) records it with `/standard:override` on `source.effect`, with its reason.
 
-- **Claude settings**: merge the `permissions.deny` entries into `.claude/settings.json`. If the repository's settings run its own copy of the plugin's two hooks (`format-and-lint`, `verify-before-stop`), remove those entries; the plugin runs them now. Make sure the settings enable the plugin:
+- **Claude settings**: merge the `permissions.deny` entries into `.claude/settings.json`. If the repository's settings run its own copy of the plugin's two hooks (`format-and-lint`, `verify-before-stop`), remove those entries; the plugin runs them now. Make sure the settings add the marketplace under its current name and enable the plugin, and remove any entry for the same repository under another name along with the plugins enabled from it (the marketplace was named `phocal` before 2.2.0; `claude.marketplace.*` and `claude.enabledPlugins.*` drift lines name them). Keep other plugins the repository enabled from the old name, such as `verify`, by re-enabling them under the new name:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "phocal": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
+    "phocal-engineering": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "standard@phocal": true }
+  "enabledPlugins": { "standard@phocal-engineering": true }
 }
 ```
 

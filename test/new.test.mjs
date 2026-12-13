@@ -83,7 +83,7 @@ describe("scaffold", () => {
     assert.ok(web.devDependencies.tailwindcss)
     assert.match(readFileSync(join(dir, "apps/web/app/page.tsx"), "utf8"), /from "@acme\/ui\/Badge"/)
     const settings = readJson(join(dir, ".claude/settings.json"))
-    assert.equal(settings.enabledPlugins["standard@phocal"], true)
+    assert.equal(settings.enabledPlugins["standard@phocal-engineering"], true)
     assert.ok(settings.permissions.deny.length > 0)
   })
 

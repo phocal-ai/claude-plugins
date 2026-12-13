@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.2.0",
   "profiles": ["base", "effect", "node", "react", "next", "tailwind"],
   "check": {
     "runtime": {
@@ -96,6 +96,13 @@
       }
     },
     "claude": {
+      "marketplace": {
+        "$comment": "The repository's .claude/settings.json adds this marketplace and enables these plugins. A marketplace entry for the same repository under another name, and plugins enabled from a retired name, are drift.",
+        "name": "phocal-engineering",
+        "repo": "phocal-ai/claude-plugins",
+        "plugins": ["standard"],
+        "retired": ["phocal"]
+      },
       "deny": [
         "Bash(npm install:*)",
         "Bash(npm i:*)",
