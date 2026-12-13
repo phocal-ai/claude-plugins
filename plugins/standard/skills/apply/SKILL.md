@@ -45,6 +45,15 @@ Work through the drift list. For each path, change the repository's own config t
 - **Tools**: add or raise devDependencies with `pnpm add -D -w <name>@<range>` (or the catalog entry when the repository uses `catalog:`), then `pnpm install`.
 - **Switching tools** (ESLint to oxlint, Prettier to oxfmt): port the repository's custom rules first (oxlint JS plugins load ESLint-style rules through `jsPlugins`), make the formatter switch its own commit, add that commit to `.git-blame-ignore-revs`, and remove the old tool's config and packages in the same change.
 - **A difference that must stay**: do not force it. Record it with `/standard:override`, which needs a reason the person agrees with. Typical: a flag whose fix is a separate project, such as `exactOptionalPropertyTypes` in a large codebase, with a `review` date.
+- **Vendored sources** (`source.*`, the `effect` profile's `source.effect`): the upstream repository as a squashed `git subtree` at the tag of the version the repository installs. The drift line names the tag and the prefix. With a clean tree, as its own commit:
+
+  ```bash
+  git subtree add  --prefix=repos/effect https://github.com/Effect-TS/effect.git effect@<version> --squash   # first time
+  git subtree pull --prefix=repos/effect https://github.com/Effect-TS/effect.git effect@<version> --squash   # a new version
+  ```
+
+  `pull` needs the earlier squash commit in history; if the copy was added another way, remove `repos/effect` in one commit and `add` again. Keep the copy out of everything that is not reading: the rendered `.oxlintrc.json` and `.oxfmtrc.json` already ignore `repos/**`; also exclude it from vitest (`test.exclude`), from every tsconfig `include`, from `pnpm-workspace.yaml` packages and turbo, and mark it `repos/** linguist-generated` in `.gitattributes` so reviews collapse it. Never edit files under `repos/`. A repository that cannot vendor (size, licence review) records it with `/standard:override` on `source.effect`, with its reason.
+
 - **Claude settings**: merge the `permissions.deny` entries into `.claude/settings.json`. If the repository's settings run its own copy of the plugin's two hooks (`format-and-lint`, `verify-before-stop`), remove those entries; the plugin runs them now. Make sure the settings enable the plugin:
 
 ```json

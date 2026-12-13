@@ -1,0 +1,44 @@
+---
+name: review
+description: Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository's own rules. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.
+disable-model-invocation: true
+---
+
+Review the recent work in this conversation (or, when there is none, the diff against the repository's integration branch, or the paths the person names) against the standard this repository declares, as a senior engineer would before approving it. The question is "does this follow our standard?", not "is this correct?": correctness bugs are `/code-review`'s job, so leave them out unless one also breaks a convention below.
+
+## 1. What this repository declares
+
+Read `.claude/standard.json`. If it is missing, the repository has not adopted the standard: say so, point at `/standard:apply`, and stop.
+
+Note the `profiles` and the `overrides`. A difference the repository recorded as an override, with its reason, is not a finding.
+
+## 2. What the tools already say
+
+```bash
+node .claude/standard.mjs check   # the repository's config against the version it applied
+```
+
+Then run the repository's gate (`gate` in the declaration, `pnpm check` by default). Report each drift line from the check and each failure from the gate that the change caused; they block. Do not repeat what the gate reports in your own words, and do not look for what lint, format or typecheck already enforce: spend the review on what they cannot see.
+
+## 3. The conventions to review against
+
+Read each that applies, in full, before reviewing:
+
+| Applies when           | Conventions                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/typescript/SKILL.md`                                                                                               |
+| `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory |
+| Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                          |
+
+The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond their config, which step 2 covered.
+
+## 4. Review
+
+Go through the changed code against those conventions. For each candidate finding, open the code and confirm it; drop anything you cannot point at.
+
+## Output: blocking problems only
+
+- Only problems you would block the merge for. For each: `file:line`, the convention it breaks (the skill and its section, or the repository rule), and the change that fixes it.
+- Mark anything you could not confirm and say where you looked.
+- Non-blocking suggestions go in one short trailing list of at most five items.
+- If nothing blocks, say so in one line.

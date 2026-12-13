@@ -6,5 +6,5 @@
   "trailingComma": "none",
   "arrowParens": "always",
   "proseWrap": "preserve",
-  "ignorePatterns": []
+  "ignorePatterns": ["repos/**"]
 }

@@ -33,17 +33,17 @@ Then `/standard:apply`. For cloud sessions, an owner adds the same two keys to t
 
 ## What the plugin holds
 
-| Piece                     | What it does                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/standard:apply`         | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                  |
-| `/standard:drift`         | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                  |
-| `/standard:override`      | Records a deliberate difference with its reason and review date                                                  |
-| `effect` skill            | Effect 4 conventions, loaded when Claude works on Effect code                                                    |
-| `typescript` skill        | Types as evidence and what the strict flags mean for code                                                        |
-| `/standard:review-effect` | A blocking-only review of Effect code                                                                            |
-| PostToolUse hook          | Formats each edited file with the repository's oxfmt and returns oxlint's findings                               |
-| Stop hook                 | Runs the repository's gate before a turn ends when the tree is dirty                                             |
-| `scripts/standard.mjs`    | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs` |
+| Piece                  | What it does                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                  |
+| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                  |
+| `/standard:override`   | Records a deliberate difference with its reason and review date                                                  |
+| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                    |
+| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                        |
+| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                  |
+| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                               |
+| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty                                             |
+| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs` |
 
 Both hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools.
 
@@ -51,7 +51,7 @@ Both hooks act only in a repository with `.claude/standard.json`, and only with 
 
 ```json
 {
-  "standard": "1.0.0",
+  "standard": "2.0.0",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
@@ -68,7 +68,7 @@ Both hooks act only in a repository with `.claude/standard.json`, and only with 
 }
 ```
 
-- `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`).
+- `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

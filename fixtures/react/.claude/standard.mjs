@@ -158,6 +158,35 @@ const readTsconfig = (path) => {
   return merge(merged, config)
 }
 
+/** Directories of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
+const workspaceDirs = (repo) => workspaceManifests(repo).map(dirname)
+
+const newest = (versions) => versions.toSorted((a, b) => compareVersions(b, a))[0]
+
+/**
+ * The version of `name` the repository runs: the newest that an installed copy (`node_modules/<name>`) next to
+ * a manifest declaring it reports, else the newest version those manifests name. Undefined when none declares it.
+ */
+const installedVersion = (repo, manifests, dirs, name) => {
+  const declared = []
+  const installed = []
+  const all = [
+    { manifest: manifests[0], dir: repo },
+    ...manifests.slice(1).map((m, i) => ({ manifest: m, dir: dirs[i] }))
+  ]
+  for (const { manifest, dir } of all) {
+    const spec =
+      manifest?.dependencies?.[name] ?? manifest?.devDependencies?.[name] ?? manifest?.peerDependencies?.[name]
+    if (typeof spec !== "string") continue
+    const copy = readJsonIfExists(join(dir, "node_modules", name, "package.json"))
+    if (typeof copy?.version === "string") installed.push(copy.version)
+    const version = spec.startsWith("catalog:") ? catalogVersion(repo, name, spec) : spec
+    const exact = version === undefined ? null : /\d+\.\d+\.\d+(?:-[\w.]+)?/.exec(version)
+    if (exact) declared.push(exact[0])
+  }
+  return newest(installed) ?? newest(declared)
+}
+
 /** package.json files of the workspace packages pnpm-workspace.yaml lists (`dir/*` and `dir` entries). */
 const workspaceManifests = (repo) => {
   const file = join(repo, "pnpm-workspace.yaml")
@@ -341,6 +370,17 @@ export const compare = (repo, standard, declaration) => {
     }
   }
 
+  // vendored sources: the upstream repository at the version of the package the repository installs
+  for (const [name, source] of Object.entries(want.source ?? {})) {
+    const installed = installedVersion(repo, [pkg, ...workspace], workspaceDirs(repo), name)
+    if (installed === undefined) continue
+    const expected = `${source.ref.replace("{version}", installed)} at ${source.prefix}`
+    const manifest = readJsonIfExists(join(repo, source.prefix, source.manifest))
+    if (manifest?.version !== installed) {
+      add(`source.${name}`, expected, manifest === undefined ? "missing" : `${name}@${manifest.version}`, source.prefix)
+    }
+  }
+
   // Claude Code permissions
   if (want.claude?.deny !== undefined) {
     const settings = readJsonIfExists(join(repo, paths.claudeSettings)) ?? {}
@@ -409,7 +449,7 @@ export const render = (standard) => {
     $schema: "./node_modules/oxfmt/configuration_schema.json",
     ...check.oxfmt,
     ...seed.oxfmt,
-    ignorePatterns: []
+    ignorePatterns: seed.oxfmt?.ignorePatterns ?? []
   }
   const claudeSettings = { permissions: { deny: check.claude?.deny ?? [] } }
   return structuredClone({
