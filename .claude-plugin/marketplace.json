@@ -15,7 +15,7 @@
     {
       "name": "verify",
       "source": "./plugins/verify",
-      "description": "Prove changes in the running app: generate a repository's own verify-<app> skill that launches, health-checks, drives and captures evidence from the app, and keep its feature map honest (adapted from pstack, MIT)",
+      "description": "Prove changes in the running app: generate a repository's own verify-<app> skill (or replace a hand-written one) that launches, health-checks, drives the app like a user, drives the faults it must survive and captures evidence, and keep its feature map and invariant links honest (adapted from pstack, MIT)",
       "category": "development"
     }
   ]
