@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-13)
+
+- `/verify:create` finds a hand-written verification skill (a `verify` or `smoke` skill, a `verify-*` with no feature map, or a recipe in CLAUDE.md or AGENTS.md) and replaces it in place. It carries the old skill's knowledge into the new one and updates every reference, so a repository never has two. A skill under `.claude/skills/` moves with `git mv`. A CLAUDE.md or AGENTS.md recipe becomes a one-line pointer. A skill in another tool's directory, or an unclear match such as a launch-only or test-runner skill, gets a question first. Before, it only looked for `verify-*` and would write a second skill beside the old one.
+- Faults: the interview asks what the app has to survive. When it should survive something, launch prefers dependencies as separate processes the run owns, the generated skill gets a Faults section and a `fault` helper subcommand, and the map gets at least one fault journey.
+- Invariants: when the repository states rules formally (TLA+, Alloy, P, simulation or property invariants), feature files name the rules their drives spot-check, and the map README gets an `Invariants` section. A drive that shows a rule broken is a product gap.
+- `/verify:maintain` adds a fault journey or an `Invariants` section when a map lacks them, heals every fault before the next drive, checks that mapped rules still exist in the spec, and points at `/verify:create` when it finds only a hand-written skill.
+
 ## 1.0.0 (2026-12-13)
 
 First version, adapted from Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT, commit `67f6abc`): `create-verification-skill` as `/verify:create`, `maintain-verification-skill` as `/verify:maintain`, and the worked feature-map example unchanged.
