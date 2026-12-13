@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (2026-12-13)
+
+- `/verify:create` records time budgets from the slowest of its three proof runs: launch in the generated skill's Launch section, each drive at the top of its feature file, with the machine they were measured on.
+- `/verify:maintain` times runs against those budgets on the same kind of machine. A run over twice its budget is re-timed once, and if still over it is a finding: a harness step to fix, or a slower app reported as a product gap. A budget is lowered when the slowest run is under half of it, never raised to fit a slow run, and raised only for a deliberate change, with the reason in the PR.
+- Migration: none required. `/verify:maintain` adds missing budgets from that pass's timings.
+
 ## 2.0.0 (2026-12-13)
 
 - The generated skill is now `.claude/skills/verify/` with `name: verify`, not `verify-<app>`. Claude Code gives that name special treatment: a project skill named `verify` replaces the bundled `/verify`, and Claude Code's commit instructions tell Claude to run it before each commit that changes more than docs or tests (Claude Code v2.1.286 or later, and only while Claude may invoke it, so the skill sets no `disable-model-invocation`). A `verify-<app>` skill got neither.
