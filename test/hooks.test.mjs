@@ -1,0 +1,109 @@
+// Tests for plugins/standard/hooks/verify-before-stop.sh, driven in scratch git repositories: when the Stop hook
+// blocks, when it stays quiet, and that odd untracked entries never crash it.
+
+import { execFileSync, spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { describe, it } from "node:test"
+import assert from "node:assert/strict"
+import { fileURLToPath } from "node:url"
+
+const HOOK = join(dirname(fileURLToPath(import.meta.url)), "../plugins/standard/hooks/verify-before-stop.sh")
+
+const repo = (declaration, { verifySkill = true } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), "stop-hook-"))
+  const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore" })
+  git("init", "-q")
+  git("config", "user.email", "test@example.com")
+  git("config", "user.name", "test")
+  git("config", "commit.gpgsign", "false")
+  mkdirSync(join(dir, ".claude"))
+  mkdirSync(join(dir, "node_modules"))
+  writeFileSync(join(dir, ".gitignore"), "node_modules\n")
+  writeFileSync(join(dir, ".claude/standard.json"), JSON.stringify(declaration))
+  if (verifySkill) {
+    mkdirSync(join(dir, ".claude/skills/verify-app"), { recursive: true })
+    writeFileSync(join(dir, ".claude/skills/verify-app/SKILL.md"), "---\nname: verify-app\n---\n")
+  }
+  git("add", "-A")
+  git("commit", "-qm", "init")
+  return dir
+}
+
+/** Runs the hook; returns its decision ("block" or "") and reason, and fails on a non-zero exit. */
+const stop = (dir, { active = false, env = {} } = {}) => {
+  // The hook skips itself in GitHub Actions, so the runner's GITHUB_ACTIONS must not reach it.
+  const { GITHUB_ACTIONS: _, ...inherited } = process.env
+  const result = spawnSync("bash", [HOOK], {
+    env: { ...inherited, ...env },
+    input: JSON.stringify({ cwd: dir, stop_hook_active: active }),
+    encoding: "utf8"
+  })
+  assert.equal(result.status, 0, result.stderr)
+  if (result.stdout.trim() === "") return { decision: "", reason: "" }
+  return JSON.parse(result.stdout)
+}
+
+describe("Stop hook", () => {
+  it("stays quiet on a clean tree", () => {
+    const dir = repo({ gate: "true" })
+    assert.equal(stop(dir).decision, "")
+    rmSync(dir, { recursive: true })
+  })
+
+  it("asks for the proof bar once per tree state when a verify skill exists", () => {
+    const dir = repo({ gate: "true" })
+    writeFileSync(join(dir, "a.ts"), "1\n")
+    const first = stop(dir)
+    assert.equal(first.decision, "block")
+    assert.match(first.reason, /Proof bar/)
+    assert.match(first.reason, /\/verify-app/)
+    assert.equal(stop(dir).decision, "", "the same tree is not asked again")
+    writeFileSync(join(dir, "a.ts"), "2\n")
+    assert.equal(stop(dir).decision, "block", "a changed tree is asked again")
+    assert.equal(stop(dir, { active: true }).decision, "")
+    writeFileSync(join(dir, "a.ts"), "3\n")
+    assert.equal(stop(dir, { env: { GITHUB_ACTIONS: "true" } }).decision, "", "skipped in GitHub Actions")
+    rmSync(dir, { recursive: true })
+  })
+
+  it("does not ask for the proof bar without a verify skill, or with proofOnStop off", () => {
+    for (const [declaration, options] of [
+      [{ gate: "true" }, { verifySkill: false }],
+      [{ gate: "true", hooks: { proofOnStop: false } }, {}]
+    ]) {
+      const dir = repo(declaration, options)
+      writeFileSync(join(dir, "a.ts"), "1\n")
+      assert.equal(stop(dir).decision, "")
+      rmSync(dir, { recursive: true })
+    }
+  })
+
+  it("blocks on a failing gate with its output and the proof bar, unless checkOnStop is off", () => {
+    const failing = repo({ gate: "echo boom; false" })
+    writeFileSync(join(failing, "a.ts"), "1\n")
+    const { decision, reason } = stop(failing)
+    assert.equal(decision, "block")
+    assert.match(reason, /boom/)
+    assert.match(reason, /Proof bar/)
+    rmSync(failing, { recursive: true })
+
+    const off = repo({ gate: "false", hooks: { checkOnStop: false } })
+    writeFileSync(join(off, "a.ts"), "1\n")
+    assert.equal(stop(off).decision, "")
+    rmSync(off, { recursive: true })
+  })
+
+  it("hashes untracked symlinks, broken links and nested repositories without crashing", () => {
+    const dir = repo({ gate: "true" })
+    symlinkSync("missing", join(dir, "broken"))
+    mkdirSync(join(dir, "real"))
+    writeFileSync(join(dir, "real/x"), "x\n")
+    symlinkSync("real", join(dir, "dirlink"))
+    mkdirSync(join(dir, "nested"))
+    execFileSync("git", ["init", "-q"], { cwd: join(dir, "nested") })
+    assert.equal(stop(dir).decision, "block")
+    rmSync(dir, { recursive: true })
+  })
+})

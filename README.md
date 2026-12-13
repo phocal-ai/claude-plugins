@@ -1,6 +1,9 @@
 # claude-plugins
 
-Claude Code plugins for phocal-ai repositories. One marketplace, `phocal`, with one plugin so far: **`standard`**, the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal`, with two plugins:
+
+- **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
+- **`verify`**: proof in the running app. It generates each repository's own `verify-<app>` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
 
 ## How it works
 
@@ -23,7 +26,7 @@ Commit this to the repository's `.claude/settings.json`:
   "extraKnownMarketplaces": {
     "phocal": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "standard@phocal": true }
+  "enabledPlugins": { "standard@phocal": true, "verify@phocal": true }
 }
 ```
 
@@ -31,37 +34,49 @@ Each contributor then runs once, in the repository:
 
 ```bash
 claude plugin install standard@phocal --scope project
+claude plugin install verify@phocal --scope project
 ```
 
-Then `/standard:apply`. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
+Then `/standard:apply`, and `/verify:create` once the app runs. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
 
 ## What the plugin holds
 
-| Piece                  | What it does                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                             |
-| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                  |
-| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                  |
-| `/standard:override`   | Records a deliberate difference with its reason and review date                                                  |
-| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                    |
-| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                        |
-| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                  |
-| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                               |
-| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty                                             |
-| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs` |
-| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`               |
+| Piece                  | What it does                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                              |
+| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                   |
+| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                   |
+| `/standard:override`   | Records a deliberate difference with its reason and review date                                                   |
+| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                     |
+| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                         |
+| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                   |
+| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                |
+| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar |
+| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs`  |
+| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`                |
 
 Both hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools.
+
+## The `verify` plugin
+
+A passing gate says the code compiles, lints and passes its tests. It does not say the feature works. The `verify` plugin makes "prove it in the app" a step any agent can run in a repository, adapted from the verification skills in Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT; see `plugins/verify/NOTICE`).
+
+| Piece              | What it does                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/verify:create`   | Writes the repository's own `.claude/skills/verify-<app>/`: Launch, Doctor, Drive, Evidence, Cleanup and Helpers sections from the real repository, plus a feature map. Runs it once end to end before handing it over |
+| `/verify:maintain` | Reads every mapped feature from source, drives every one live, and opens at most one PR that corrects the skill. Reports broken features, never touches product code                                                   |
+
+The generated `verify-<app>` skill is committed with the repository, so it works without this plugin. With the `standard` plugin, the Stop hook names it in the proof bar and `/standard:review` drives the features a change touches.
 
 ## `.claude/standard.json`
 
 ```json
 {
-  "standard": "2.1.0",
+  "standard": "2.1.1",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
-  "hooks": { "formatOnEdit": true, "checkOnStop": true },
+  "hooks": { "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
   "overrides": [
     {
       "path": "tsconfig.compilerOptions.exactOptionalPropertyTypes",
@@ -75,6 +90,7 @@ Both hooks act only in a repository with `.claude/standard.json`, and only with 
 ```
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
+- `hooks`: each defaults to `true`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify-<app>` skill. Set one to `false` only when the repository has its own hook for the same job.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

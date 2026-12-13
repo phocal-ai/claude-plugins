@@ -6,6 +6,15 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.1.1 (2026-12-13)
+
+The Stop hook holds changes to a proof bar, and `/standard:review` proves changed features in the running app when the repository has a verification skill from the new `verify` plugin.
+
+- Stop hook: a failing gate's message now ends with the proof bar (adapted from Lauren Tan's pstack, MIT): a passing gate is not proof, so check the real thing and report what ran. When the gate passes and the repository has `.claude/skills/verify-*/`, the hook blocks once per state of the working tree with the proof bar, naming `/verify-<app>`. Off with `"hooks": { "proofOnStop": false }`.
+- Hooks: `"checkOnStop": false` and `"formatOnEdit": false` now take effect. They were read with jq's `//`, which treats `false` as missing, so both hooks stayed on.
+- `/standard:review`: a new step, Proof in the running app. With a verify skill, it looks for evidence for each mapped feature the change alters and drives the ones without it; a failed or impossible drive blocks.
+- Migration: none required. To use the proof step, run `/verify:create` in the repository (enable `verify@phocal` beside `standard@phocal`).
+
 ## 2.1.0 (2026-12-13)
 
 `/standard:new` starts a repository on the standard, and the rendered config now installs the Turborepo its `check` script runs.

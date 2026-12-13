@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository's own rules. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.
+description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, and, when the repository has a verify-<app> skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
 disable-model-invocation: true
 ---
 
@@ -35,6 +35,17 @@ The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond 
 ## 4. Review
 
 Go through the changed code against those conventions. For each candidate finding, open the code and confirm it; drop anything you cannot point at.
+
+## 5. Proof in the running app
+
+A passing gate is not proof the change works. If the repository has a verification skill (`.claude/skills/verify-<app>/`, from `/verify:create`), read its `SKILL.md` and `features/README.md`, and find the mapped features whose behavior the change alters.
+
+- For each, look for evidence already captured in this conversation or the pull request: the drive, and the resulting state it showed. Evidence from before the last change to that code does not count.
+- Where there is none, run the skill for that feature yourself: Launch, Doctor, the feature's drive, Evidence, Cleanup. Report the evidence path.
+- A drive that fails blocks, with the step that failed and its evidence. So does a user-facing change to a mapped feature that no one proved and that you could not drive; say what stopped you.
+- A new user-facing feature the map does not list is a non-blocking suggestion: add it to the map, or run `/verify:maintain`.
+
+Without a verification skill, a change a user can see (a UI, a CLI, an endpoint) still needs proof: look for a real run in the conversation or pull request, and list its absence as a non-blocking suggestion that names `/verify:create`.
 
 ## Output: blocking problems only
 

@@ -1,12 +1,21 @@
 {
   "name": "phocal",
-  "owner": { "name": "phocal-ai", "url": "https://github.com/phocal-ai/claude-plugins" },
+  "owner": {
+    "name": "phocal-ai",
+    "url": "https://github.com/phocal-ai/claude-plugins"
+  },
   "description": "Claude Code plugins shared across phocal-ai repositories",
   "plugins": [
     {
       "name": "standard",
       "source": "./plugins/standard",
       "description": "The phocal-ai engineering standard (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions): apply it to a repository, check it for drift, record overrides",
+      "category": "development"
+    },
+    {
+      "name": "verify",
+      "source": "./plugins/verify",
+      "description": "Prove changes in the running app: generate a repository's own verify-<app> skill that launches, health-checks, drives and captures evidence from the app, and keep its feature map honest (adapted from pstack, MIT)",
       "category": "development"
     }
   ]
