@@ -24,11 +24,13 @@ if [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
   exit 0
 fi
 
-VERIFY=$(find .claude/skills -mindepth 2 -maxdepth 2 -path '.claude/skills/verify-*/SKILL.md' 2>/dev/null | sort | head -n 1 || true)
 VERIFY_NAME=""
-[ -n "$VERIFY" ] && VERIFY_NAME=$(basename "$(dirname "$VERIFY")")
+for skill in .claude/skills/verify-*/SKILL.md; do
+  [ -f "$skill" ] && VERIFY_NAME=$(basename "$(dirname "$skill")")
+  break
+done
 
-# The proof bar, adapted from pstack's "Verify the result" guide (Lauren Tan, MIT).
+# The proof bar, adapted from pstack's "Verify the result" guide (Lauren Tan, MIT; see the plugin's NOTICE).
 proof_bar() {
   local ui="walks the changed flow in the running app"
   [ -n "$VERIFY_NAME" ] && ui="$ui with /$VERIFY_NAME (launch, doctor, drive the feature, keep the evidence, clean up)"
@@ -56,9 +58,16 @@ fi
 [ -n "$VERIFY_NAME" ] || exit 0
 [ "$(jq -r '.hooks.proofOnStop != false' .claude/standard.json)" = "true" ] || exit 0
 
-# Ask once per tree state: the diff against HEAD plus the untracked files, hashed. Kept in the git dir, so it
-# never shows up as a change itself.
-STATE=$({ git diff HEAD 2>/dev/null || git diff; git ls-files --others --exclude-standard | git hash-object --stdin-paths; } | git hash-object --stdin)
+# Ask once per tree state: the diff against HEAD plus each untracked path with its content (a symlink by its
+# target; a directory, such as a nested repository, by its name only), hashed. Kept in the git dir, so it never
+# shows up as a change itself.
+STATE=$({
+  git diff HEAD 2>/dev/null || git diff
+  git ls-files --others --exclude-standard -z | while IFS= read -r -d '' path; do
+    printf '%s\n' "$path"
+    if [ -L "$path" ]; then readlink "$path"; elif [ -f "$path" ]; then git hash-object -- "$path"; fi
+  done
+} | git hash-object --stdin)
 SEEN="$(git rev-parse --git-dir)/standard-proof-bar"
 [ "$(cat "$SEEN" 2>/dev/null || true)" = "$STATE" ] && exit 0
 printf '%s\n' "$STATE" >"$SEEN"

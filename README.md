@@ -76,7 +76,7 @@ The generated `verify-<app>` skill is committed with the repository, so it works
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
-  "hooks": { "formatOnEdit": true, "checkOnStop": true },
+  "hooks": { "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
   "overrides": [
     {
       "path": "tsconfig.compilerOptions.exactOptionalPropertyTypes",
@@ -90,6 +90,7 @@ The generated `verify-<app>` skill is committed with the repository, so it works
 ```
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
+- `hooks`: each defaults to `true`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify-<app>` skill. Set one to `false` only when the repository has its own hook for the same job.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

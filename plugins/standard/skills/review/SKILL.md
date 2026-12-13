@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository's own rules, and, when the repository has a verify-<app> skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.
+description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, and, when the repository has a verify-<app> skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
 disable-model-invocation: true
 ---
 
