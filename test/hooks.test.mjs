@@ -211,9 +211,24 @@ describe("Stop hook", () => {
     git("checkout", "-q", "old")
     assert.equal(stop(dir).decision, "", "an existing branch's commits are not asked")
     commit(dir, "session work")
+    commit(dir, "skewed clock", "2020-01-02T00:00:00Z")
     const { reason } = stop(dir)
-    assert.match(reason, /^\S+ session work$/m)
+    assert.match(reason, /^\S+ session work$/m, "an older-dated commit on top does not hide session work")
     assert.doesNotMatch(reason, /old branch work/)
+    rmSync(dir, { recursive: true })
+  })
+
+  it("finds the session record from a worktree, and reads a record without a start time", () => {
+    const dir = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    writeFileSync(
+      join(dir, ".git/standard-session-s1"),
+      execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" })
+    )
+    const tree = `${dir}-tree`
+    execFileSync("git", ["worktree", "add", "-q", "-b", "side", tree], { cwd: dir })
+    commit(tree, "worktree work")
+    assert.match(stop(tree).reason, /^\S+ worktree work$/m)
+    rmSync(tree, { recursive: true })
     rmSync(dir, { recursive: true })
   })
 

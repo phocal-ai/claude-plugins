@@ -21,8 +21,9 @@ cd "$ROOT"
 # commits this session made. Kept in the common git dir, so a worktree finds it. A resumed session keeps its first
 # record; records older than 30 days are pruned.
 SESSION=$(jq -r '.session_id // empty' <<<"$INPUT" | tr -cd '[:alnum:]-')
-COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd)
-find "$COMMON" -maxdepth 1 -name 'standard-session-*' -mtime +30 -delete 2>/dev/null || true
+COMMON=$(git rev-parse --path-format=absolute --git-common-dir)
+if [ -n "$SESSION" ] && [ -f "$COMMON/standard-session-$SESSION" ]; then touch "$COMMON/standard-session-$SESSION"; fi
+find "$COMMON" -maxdepth 1 -type f -name 'standard-session-*' -mtime +30 -delete 2>/dev/null || true
 if [ -n "$SESSION" ] && HEAD_NOW=$(git rev-parse -q --verify HEAD); then
   RECORD="$COMMON/standard-session-$SESSION"
   [ -f "$RECORD" ] || printf '%s %s\n' "$HEAD_NOW" "$(date +%s)" >"$RECORD"

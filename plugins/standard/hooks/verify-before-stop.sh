@@ -37,20 +37,25 @@ log() {
 # on a remote yet says how it was verified, in a `Verified-by:` trailer (`/verify` with its evidence path, the
 # commands that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. "This
 # session" means after the HEAD and the time the SessionStart hook recorded for it; without that record, or with a
-# recorded HEAD that no longer resolves, nothing is asked. Merge commits are left out. Asked once per HEAD; in enforce mode the request rides along with any other block, so it
-# never costs the gate its turn.
+# recorded HEAD that no longer resolves, nothing is asked. Merge commits, and commits dated before the session
+# started (an existing or merged-in branch), are left out. Asked once per HEAD; in enforce mode the request rides
+# along with any other block, so it never costs the gate its turn.
 GITDIR=$(git rev-parse --absolute-git-dir)
 STAMP_TEXT=""
 STAMP_MODE=$(jq -r '.hooks.stampCommits // false | if . == "observe" or . == "enforce" then . else "off" end' .claude/standard.json)
 SESSION=$(jq -r '.session_id // empty' <<<"$INPUT" | tr -cd '[:alnum:]-')
-COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd)
+COMMON=$(git rev-parse --path-format=absolute --git-common-dir)
 read -r BASE STARTED < <( [ -n "$SESSION" ] && cat "$COMMON/standard-session-$SESSION" 2>/dev/null || true) || true
 if [ "$STAMP_MODE" != "off" ] && [ -n "${BASE:-}" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null \
   && HEAD_NOW=$(git rev-parse -q --verify HEAD); then
-  UNSTAMPED=$( { git rev-list --no-merges --max-count=20 --max-age="${STARTED:-0}" "$BASE..HEAD" --not --remotes \
-    2>/dev/null || true; } | while read -r commit; do
-    [ -n "$(git log -1 --format='%(trailers:key=Verified-by,valueonly)' "$commit")" ] || git log -1 --format='%h %s' "$commit"
-  done)
+  [[ "${STARTED:-}" =~ ^[0-9]+$ ]] || STARTED=0
+  UNSTAMPED=$( { git rev-list --no-merges --format='%ct %H' "$BASE..HEAD" --not --remotes 2>/dev/null || true; } \
+    | while read -r time commit; do
+      # rev-list --format prints a "commit <sha>" header line before each formatted line.
+      [ "$time" != "commit" ] && [ "$time" -ge "$STARTED" ] || continue
+      [ -n "$(git log -1 --format='%(trailers:key=Verified-by,valueonly)' "$commit")" ] \
+        || git log -1 --format='%h %s' "$commit"
+    done | head -n 20)
   SEEN_STAMP="$GITDIR/standard-stamp-$STAMP_MODE"
   if [ -n "$UNSTAMPED" ] && [ "$(cat "$SEEN_STAMP" 2>/dev/null || true)" != "$HEAD_NOW" ]; then
     printf '%s\n' "$HEAD_NOW" >"$SEEN_STAMP"
