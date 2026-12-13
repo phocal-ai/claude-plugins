@@ -1,6 +1,6 @@
 {
   "name": "verify",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Prove changes in the running app, not just the gate. /verify:create generates (or replaces a hand-written one with) a repository's own verify-<app> skill (launch, health check, drive the app like a user, capture evidence, clean up) with a feature map, and runs it once end to end. /verify:maintain drives every mapped feature live and opens at most one PR that corrects the skill. Adapted from Lauren Tan's MIT-licensed pstack.",
   "author": {
     "name": "phocal-ai"

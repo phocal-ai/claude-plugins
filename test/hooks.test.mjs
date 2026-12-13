@@ -107,3 +107,75 @@ describe("Stop hook", () => {
     rmSync(dir, { recursive: true })
   })
 })
+
+const START = join(dirname(fileURLToPath(import.meta.url)), "../plugins/standard/hooks/install-on-start.sh")
+
+/** A repository on the standard with no node_modules, and a fake pnpm that records its arguments. */
+const fresh = (declaration, pnpmBody = 'echo "$@" > "$PWD/pnpm-called"') => {
+  const dir = mkdtempSync(join(tmpdir(), "start-hook-"))
+  execFileSync("git", ["init", "-q"], { cwd: dir })
+  mkdirSync(join(dir, ".claude"))
+  writeFileSync(join(dir, ".claude/standard.json"), JSON.stringify(declaration))
+  writeFileSync(join(dir, "package.json"), "{}\n")
+  const bin = join(dir, ".bin")
+  mkdirSync(bin)
+  writeFileSync(join(bin, "pnpm"), `#!/bin/bash\n${pnpmBody}\n`, { mode: 0o755 })
+  return { dir, bin }
+}
+
+/** Runs the SessionStart hook; returns the context it adds ("" for none), failing on a non-zero exit. */
+const start = (dir, bin, env = {}) => {
+  const { CLAUDE_CODE_REMOTE: _, ...inherited } = process.env
+  const result = spawnSync("bash", [START], {
+    env: { ...inherited, PATH: `${bin}:${process.env.PATH}`, ...env },
+    input: JSON.stringify({ cwd: dir, hook_event_name: "SessionStart" }),
+    encoding: "utf8"
+  })
+  assert.equal(result.status, 0, result.stderr)
+  if (result.stdout.trim() === "") return ""
+  return JSON.parse(result.stdout).hookSpecificOutput.additionalContext
+}
+
+describe("SessionStart hook", () => {
+  it("installs with a frozen lockfile in a cloud session without node_modules", () => {
+    const { dir, bin } = fresh({})
+    assert.match(start(dir, bin, { CLAUDE_CODE_REMOTE: "true" }), /Installed/)
+    assert.equal(
+      execFileSync("cat", [join(dir, "pnpm-called")], { encoding: "utf8" }).trim(),
+      "install --frozen-lockfile"
+    )
+    rmSync(dir, { recursive: true })
+  })
+
+  it("reports a failed install instead of failing the session", () => {
+    const { dir, bin } = fresh({}, "echo lockfile mismatch; exit 1")
+    assert.match(start(dir, bin, { CLAUDE_CODE_REMOTE: "true" }), /failed[\s\S]*lockfile mismatch/)
+    rmSync(dir, { recursive: true })
+  })
+
+  it("only tells a local session the hooks are idle", () => {
+    const { dir, bin } = fresh({})
+    assert.match(start(dir, bin), /idle/)
+    assert.throws(() => execFileSync("cat", [join(dir, "pnpm-called")], { stdio: "ignore" }))
+    rmSync(dir, { recursive: true })
+  })
+
+  it("leaves a repository that has not adopted the standard alone", () => {
+    const { dir, bin } = fresh({})
+    rmSync(join(dir, ".claude/standard.json"))
+    assert.equal(start(dir, bin, { CLAUDE_CODE_REMOTE: "true" }), "")
+    assert.throws(() => execFileSync("cat", [join(dir, "pnpm-called")], { stdio: "ignore" }))
+    rmSync(dir, { recursive: true })
+  })
+
+  it("does nothing with node_modules present or installOnStart off", () => {
+    const installed = fresh({})
+    mkdirSync(join(installed.dir, "node_modules"))
+    assert.equal(start(installed.dir, installed.bin, { CLAUDE_CODE_REMOTE: "true" }), "")
+    rmSync(installed.dir, { recursive: true })
+
+    const off = fresh({ hooks: { installOnStart: false } })
+    assert.equal(start(off.dir, off.bin, { CLAUDE_CODE_REMOTE: "true" }), "")
+    rmSync(off.dir, { recursive: true })
+  })
+})

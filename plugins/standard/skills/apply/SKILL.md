@@ -17,7 +17,7 @@ Read `.claude/standard.json`. If it is missing, write one:
   "profiles": ["base"],
   "files": {},
   "gate": "pnpm check",
-  "hooks": { "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
+  "hooks": { "installOnStart": true, "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
   "overrides": [],
   "additions": []
 }

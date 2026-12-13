@@ -1,6 +1,18 @@
 {
-  "description": "The standard's two Claude Code gates: format and lint each edited file, and run the repository's check before a turn ends. Both act only in a repository with .claude/standard.json and use that repository's own installed tools.",
+  "description": "The standard's Claude Code hooks: install dependencies at the start of a cloud session, format and lint each edited file, and run the repository's check before a turn ends. All act only in a repository with .claude/standard.json and use that repository's own installed tools.",
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/install-on-start.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit|MultiEdit",
