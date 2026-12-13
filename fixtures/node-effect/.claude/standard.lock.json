@@ -179,7 +179,8 @@
       "ignoreEffectWarningsInTscExitCode": true
     },
     "effectDiagnostics": {
-      "unstableApiUsage": "off"
+      "unstableApiUsage": "off",
+      "experimentalApiUsage": "off"
     }
   }
 }
