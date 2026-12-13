@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code plugins for phocal-ai repositories. One marketplace, `phocal`, with two plugins:
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with two plugins:
 
 - **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
 - **`verify`**: proof in the running app. It generates each repository's own `verify-<app>` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
@@ -24,20 +24,20 @@ Commit this to the repository's `.claude/settings.json`:
 ```json
 {
   "extraKnownMarketplaces": {
-    "phocal": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
+    "phocal-engineering": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "standard@phocal": true, "verify@phocal": true }
+  "enabledPlugins": { "standard@phocal-engineering": true, "verify@phocal-engineering": true }
 }
 ```
 
 Each contributor then runs once, in the repository:
 
 ```bash
-claude plugin install standard@phocal --scope project
-claude plugin install verify@phocal --scope project
+claude plugin install standard@phocal-engineering --scope project
+claude plugin install verify@phocal-engineering --scope project
 ```
 
-Then `/standard:apply`, and `/verify:create` once the app runs. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
+Then `/standard:apply`, and `/verify:create` once the app runs. A repository whose settings still name the old marketplace, `phocal`, does not load the plugins at all: rename the keys by hand as the 2.2.0 entry in `plugins/standard/CHANGELOG.md` says. From 2.2.0 on, the drift check reports settings that lack the marketplace or use a retired name. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
 
 ## What the plugin holds
 
@@ -72,7 +72,7 @@ The generated `verify-<app>` skill is committed with the repository, so it works
 
 ```json
 {
-  "standard": "2.1.1",
+  "standard": "2.2.0",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",

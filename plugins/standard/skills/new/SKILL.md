@@ -70,5 +70,5 @@ It runs the format check, the standard's drift check, then lint, typecheck and t
 Tell the person the directory, the profiles, the packages and the commits, and that the starter code (`Greeter`, `greet`, `Badge`, the page) is there to be replaced. Next steps they may want:
 
 - A GitHub repository: only when they ask, `gh repo create <owner>/<name> --private --source . --push`.
-- Each contributor runs `claude plugin install standard@phocal --scope project` once; `.claude/settings.json` already enables it.
+- Each contributor runs `claude plugin install standard@phocal-engineering --scope project` once; `.claude/settings.json` already enables it.
 - CI runs once the repository is on GitHub (`.github/workflows/ci.yml`); to require it, add its `check` job to the branch protection.

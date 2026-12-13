@@ -25,13 +25,6 @@ const SCOPE = "@scaffold"
 /** The pnpm version a new repository pins in `packageManager`; the fixtures pin the same. */
 export const PNPM = "10.28.0"
 
-const MARKETPLACE = {
-  extraKnownMarketplaces: {
-    phocal: { source: { source: "github", repo: "phocal-ai/claude-plugins" }, autoUpdate: true }
-  },
-  enabledPlugins: { "standard@phocal": true }
-}
-
 /**
  * The profiles a scaffold uses for the ones asked for: `next` brings `react`, and a repository with a core
  * package (asked for with `effect` or `node`, or when nothing but `base` is asked for) runs it on Node from its
@@ -226,7 +219,7 @@ export const scaffold = ({
   mkdirSync(join(dir, ".github/workflows"), { recursive: true })
   writeFileSync(join(dir, ".github/workflows/ci.yml"), ci)
   mkdirSync(join(dir, ".claude"), { recursive: true })
-  writeFileSync(join(dir, ".claude/settings.json"), json({ ...MARKETPLACE, ...files[".claude/settings.json"] }))
+  writeFileSync(join(dir, ".claude/settings.json"), json(files[".claude/settings.json"]))
   writeFileSync(
     join(dir, ".claude/standard.json"),
     json({

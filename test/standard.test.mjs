@@ -58,6 +58,37 @@ describe("compare", () => {
     assert.deepEqual(result.drift, [])
   })
 
+  it("reports the marketplace under a retired name, and the plugins still enabled from it", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      const source = { source: "github", repo: "phocal-ai/claude-plugins" }
+      files[".claude/settings.json"] = {
+        ...files[".claude/settings.json"],
+        extraKnownMarketplaces: { phocal: { source }, renamed: { source }, other: { source: { repo: "acme/x" } } },
+        enabledPlugins: { "standard@phocal": true, "verify@phocal": true, "verify@renamed": true, "x@other": true }
+      }
+      return files
+    })
+    const drift = compare(repo, standard, {}).drift.map((f) => [f.path, f.actual])
+    assert.deepEqual(drift.toSorted(), [
+      ["claude.enabledPlugins.standard@phocal", "present"],
+      ["claude.enabledPlugins.standard@phocal-engineering", "unset"],
+      ["claude.enabledPlugins.verify@phocal", "present"],
+      ["claude.enabledPlugins.verify@renamed", "present"],
+      ["claude.marketplace.phocal", "present"],
+      ["claude.marketplace.phocal-engineering", "missing"],
+      ["claude.marketplace.renamed", "present"]
+    ])
+  })
+
+  it("reports plugins enabled from a retired name even when the settings never add that marketplace", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      files[".claude/settings.json"].enabledPlugins["standard@phocal"] = true
+      return files
+    })
+    const paths = compare(repo, standard, {}).drift.map((f) => f.path)
+    assert.deepEqual(paths, ["claude.enabledPlugins.standard@phocal"])
+  })
+
   it("reports a weaker tsconfig flag, an older tool and a missing lint rule, each by path", () => {
     const { repo, standard } = conformingRepo(["base", "effect"], (files) => {
       files["tsconfig.base.json"].compilerOptions.exactOptionalPropertyTypes = false

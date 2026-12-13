@@ -453,8 +453,47 @@ export const compare = (repo, standard, declaration) => {
     }
   }
 
+  // Claude Code marketplace: added under its current name, the standard's plugins enabled from it, nothing left
+  // under a retired name
+  const marketplace = want.claude?.marketplace
+  if (marketplace !== undefined) {
+    const settings = readJsonIfExists(join(repo, paths.claudeSettings)) ?? {}
+    const known = settings.extraKnownMarketplaces ?? {}
+    const enabled = settings.enabledPlugins ?? {}
+    const { name } = marketplace
+    if (repoOf(known[name]) !== marketplace.repo) {
+      add(
+        `claude.marketplace.${name}`,
+        `github ${marketplace.repo}`,
+        repoOf(known[name]) ?? "missing",
+        paths.claudeSettings
+      )
+    }
+    for (const plugin of marketplace.plugins ?? []) {
+      const key = `${plugin}@${name}`
+      if (enabled[key] !== true)
+        add(`claude.enabledPlugins.${key}`, true, enabled[key] ?? "unset", paths.claudeSettings)
+    }
+    const retired = new Set(marketplace.retired ?? [])
+    for (const [other, entry] of Object.entries(known)) {
+      if (other !== name && repoOf(entry) === marketplace.repo) retired.add(other)
+    }
+    for (const other of retired) {
+      if (other in known) add(`claude.marketplace.${other}`, "removed", "present", paths.claudeSettings)
+    }
+    for (const key of Object.keys(enabled)) {
+      const at = key.lastIndexOf("@")
+      if (at > 0 && retired.has(key.slice(at + 1))) {
+        add(`claude.enabledPlugins.${key}`, "removed", "present", paths.claudeSettings)
+      }
+    }
+  }
+
   return sortFindings(findings, declaration)
 }
+
+/** The GitHub repository a settings `extraKnownMarketplaces` entry points at. */
+const repoOf = (entry) => entry?.source?.repo
 
 const covers = (override, path) => path === override.path || path.startsWith(`${override.path}.`)
 
@@ -514,7 +553,20 @@ export const render = (standard) => {
     ...seed.oxfmt,
     ignorePatterns: seed.oxfmt?.ignorePatterns ?? []
   }
-  const claudeSettings = { permissions: { deny: check.claude?.deny ?? [] } }
+  const marketplace = check.claude?.marketplace
+  const claudeSettings = {
+    ...(marketplace === undefined
+      ? {}
+      : {
+          extraKnownMarketplaces: {
+            [marketplace.name]: { source: { source: "github", repo: marketplace.repo }, autoUpdate: true }
+          },
+          enabledPlugins: Object.fromEntries(
+            (marketplace.plugins ?? []).map((plugin) => [`${plugin}@${marketplace.name}`, true])
+          )
+        }),
+    permissions: { deny: check.claude?.deny ?? [] }
+  }
   return structuredClone({
     ".oxlintrc.json": oxlint,
     ".oxfmtrc.json": oxfmt,
