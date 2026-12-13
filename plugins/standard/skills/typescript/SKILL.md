@@ -46,9 +46,13 @@ it.prop("an order survives an encode/decode round trip", { order: Order }, ({ or
 })
 ```
 
-For an input no Schema describes, build one with `effect/Arbitrary` (`Arbitrary.schema`, `map`, `filter`, `all`). That module is marked unstable: read it in `repos/effect` before using a combinator. Without Effect, add `fast-check` to the repository's own devDependencies.
+For an input no Schema describes, build one with `effect/Arbitrary` (`Arbitrary.schema`, `map`, `filter`, `all`). That module is marked unstable: read it in `repos/effect` before using a combinator.
 
-When a property fails, the output shows the shrunk input and a replay value. Fix the code, then add the shrunk input as a plain example test beside the property, so the case stays covered whatever the generator draws next. Never lower the run count (`{ arbitrary: { runs } }`) or narrow the input to make a property pass: that hides the bug, the same way a retry hides a flaky test.
+Generated values are small by default (`size` 10: integers stay near zero, strings stay short). When the law depends on large numbers, long strings or deep nesting, bound the Schema to the real range or raise `{ arbitrary: { size } }`.
+
+Without Effect, add `fast-check` to the repository's own devDependencies and use its `fc.assert(fc.property(...))`.
+
+When a property fails, the output shows the shrunk input and a `Replay:` value. Pass that value as `{ arbitrary: { replay: "<value>" } }` to reproduce the failure, fix the code, then remove the replay option and add the shrunk input as a plain example test beside the property, so the case stays covered whatever the generator draws next. A property that fails only on some runs has found a rare counterexample; it is not a flaky test, so the next section's advice to delete does not apply. Never lower the run count, pin a `seed`, or narrow the input beyond the function's real precondition to make a property pass: that hides the bug, the same way a retry hides a flaky test.
 
 ## Flaky tests
 

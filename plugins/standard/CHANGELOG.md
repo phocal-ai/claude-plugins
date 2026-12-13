@@ -10,7 +10,7 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 
 Property tests for code with a law over every input.
 
-- typescript skill: new "Property tests" section. When to write one (round trips, idempotence, invariants, a fast path against a reference) and when not to; with Effect, `it.prop` / `it.effect.prop` from `@effect/vitest` with the boundary's Schema as the input, so no new dependency; without Effect, `fast-check` in the repository's own devDependencies. A failing property's shrunk input becomes an example test, and the run count is never lowered to make it pass.
+- typescript skill: new "Property tests" section. When to write one (round trips, idempotence, invariants, a fast path against a reference) and when not to; with Effect, `it.prop` / `it.effect.prop` from `@effect/vitest` with the boundary's Schema as the input, so no new dependency; without Effect, `fast-check` in the repository's own devDependencies. Generated values are small by default, so bound the Schema or raise `size` when the law needs large values. A failing property is reproduced with its replay value, its shrunk input becomes an example test, and a property that fails only on some runs is a real counterexample, not a flaky test to delete.
 - effect skill: the Tests line points to `it.prop`.
 - Migration: none required.
 
