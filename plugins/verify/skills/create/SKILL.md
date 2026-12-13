@@ -1,24 +1,26 @@
 ---
 name: create
-description: Generate this repository's own verification skill, `.claude/skills/verify-<app>/`, that launches the app, checks it is healthy, drives it the way a user does, captures evidence and cleans up, with a feature map of what to drive; then run it once end to end. Any language, framework or surface (web, CLI, TUI, service, desktop). Replaces a hand-written verify skill in place, carrying its knowledge over. Covers fault journeys (a dependency down, then recovered) and links features to formal invariants (TLA+ and the like) when the repository has them. Use for "/verify:create", "make a verify skill for this repo", or when a repository has no scripted way to prove UI, CLI or service behavior.
+description: Generate this repository's own verification skill, `.claude/skills/verify/`, that launches the app, checks it is healthy, drives it the way a user does, captures evidence and cleans up, with a feature map of what to drive; then run it once end to end. Any language, framework or surface (web, CLI, TUI, service, desktop). Replaces a hand-written verify skill in place, carrying its knowledge over. Covers fault journeys (a dependency down, then recovered) and links features to formal invariants (TLA+ and the like) when the repository has them. Use for "/verify:create", "make a verify skill for this repo", or when a repository has no scripted way to prove UI, CLI or service behavior.
 disable-model-invocation: true
 ---
 
 # Create a verification skill
 
-Every serious repository needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a repository-local skill, `.claude/skills/verify-<app>/`, tailored to the repository and committed with it. You write it for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
+Every serious repository needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a repository-local skill, `.claude/skills/verify/`, tailored to the repository and committed with it. The name matters: Claude Code treats a project skill named `verify` as the repository's verification recipe. It replaces the bundled `/verify`, and Claude Code's commit instructions tell Claude to run it before each commit that changes more than docs or tests. You write it for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
 
 ## 0. Find what already exists
 
 A repository has one verification skill. Before writing anything, look for one:
 
-- **One from this plugin:** a `.claude/skills/verify-*/` with Launch and Drive sections and a `features/` map. Stop and point at `/verify:maintain` instead of writing a second one.
-- **A hand-written one:** any other skill or doc whose job is to run the app and check it end to end. Look in `.claude/skills/*/`, `.agents/skills/*/` and `.cursor/skills/*/`, plus instructions in `CLAUDE.md` or `AGENTS.md` that read like a verify recipe. It might be a `verify` or `smoke` skill, or a `verify-*` with no feature map. Replace it; don't add a second one beside it. Read it in full first: it holds knowledge the repository paid for, such as start commands, ports, readiness checks, the checks that matter and known traps. Every piece either carries into the new skill or is dropped for a stated reason. How to replace it depends on where it lives:
-  - A skill directory under `.claude/skills/`: move it with `git mv` to `.claude/skills/verify-<app>/` so its history follows (skip the move when it already has that name). Once the new skill is written, remove the files it does not reference (old helpers, notes). If the directory is not tracked by git, ask before moving or removing anything in it.
-  - A recipe in `CLAUDE.md` or `AGENTS.md`: carry its content into the new skill and replace the section with a one-line pointer to `/verify-<app>`. Never move or delete the file itself.
+- **One from this plugin:** a `.claude/skills/verify/` with Launch and Drive sections and a `features/` map. Stop and point at `/verify:maintain` instead of writing a second one. One from verify 1.x lives at `.claude/skills/verify-<app>/`: rename it with `git mv` to `.claude/skills/verify/`, set `name: verify` in its frontmatter, update every reference to the old name, and open that as its own PR; then point at `/verify:maintain`.
+- **A hand-written one:** any other skill or doc whose job is to run the app and check it end to end. Look in `.claude/skills/*/` (at the root and in package directories), `.agents/skills/*/` and `.cursor/skills/*/`, plus instructions in `CLAUDE.md` or `AGENTS.md` that read like a verify recipe. It might be a `verify` or `smoke` skill (including one the bundled `/verify` recorded, which has no feature map and may sit in a package directory in a monorepo), or a `verify-*` with no feature map. Replace it; don't add a second one beside it. Read it in full first: it holds knowledge the repository paid for, such as start commands, ports, readiness checks, the checks that matter and known traps. Every piece either carries into the new skill or is dropped for a stated reason. How to replace it depends on where it lives:
+  - A skill directory under `.claude/skills/`: move it with `git mv` to `.claude/skills/verify/` so its history follows (skip the move when it already has that name). Once the new skill is written, remove the files it does not reference (old helpers, notes). If the directory is not tracked by git, ask before moving or removing anything in it.
+  - A recipe in `CLAUDE.md` or `AGENTS.md`: carry its content into the new skill and replace the section with a one-line pointer to `/verify`. Never move or delete the file itself.
   - A skill in another tool's directory (`.agents/skills/`, `.cursor/skills/`): ask before moving it, since that tool loses it. If the person wants to keep it, leave it in place and make it point at the new skill.
 
-  Then update every reference to the old path or name (CLAUDE.md, AGENTS.md, docs, settings). When the person invokes this skill, that is their go-ahead to replace a skill whose job is clearly to verify the app. Ask first when the match is less clear: several candidates, a skill that only launches the app or only runs the test suite (`run-app`, `e2e`), or one that verifies something other than the app (a deploy check, a release smoke test).
+  Then update every reference to the old path or name (CLAUDE.md, AGENTS.md, docs, settings). When the person invokes this skill, that is their go-ahead to replace a skill whose job is clearly to verify the app. Ask first when the match is less clear: several candidates, a skill that only launches the app or only runs the test suite (`start-dev`, `e2e`), or one that verifies something other than the app (a deploy check, a release smoke test).
+
+- **Not a verification skill:** a `run-<name>` skill from `/run-skill-generator`. `/run` uses it, so leave it in place, carry its launch steps into Launch, and have Launch say it follows that recipe.
 
 ## 1. Interview the repository, not the person
 
@@ -36,7 +38,7 @@ If the checkout does not build or start as it is, fix that first (or report it p
 
 ## 2. Generate the skill
 
-Write `.claude/skills/verify-<app>/SKILL.md` with YAML frontmatter (`name: verify-<app>` and a `description` that names the app, the surface, and when to reach for it, such as "prove a change works in the running app"; without frontmatter the skill never registers) and these sections, each grounded in what the interview actually found, with no placeholders left:
+Write `.claude/skills/verify/SKILL.md` at the repository root with YAML frontmatter (`name: verify` and a `description` that names the app, the surface, and when to reach for it, such as "prove a change works in the running app"; without frontmatter the skill never registers; leave out `disable-model-invocation`, or Claude Code will not run it before commits) and these sections, each grounded in what the interview actually found, with no placeholders left:
 
 - **Launch:** the exact command that starts the app for verification, and how to tell it is ready (a log line, a prompt, a health URL). Launch must reach a usable state from an empty data dir, including any migrations and seed data. Ready means usable, not just that a process answers: a database health check can pass while its init scripts are still running. Start long-lived processes in the background and record their PIDs where Cleanup finds them. For a short-lived CLI or TUI there is no server to keep alive: launch means build the binary (or install deps) once, then start each drive in its own isolated tmux session or PTY.
 - **Doctor:** one read-only check that answers "is this instance worth driving?": process up, right version or build, port owned by this run, auth valid. An agent runs it first, and again whenever anything looks off.
@@ -50,7 +52,7 @@ In a repository on the phocal-ai standard (`.claude/standard.json`), helpers are
 
 ## 3. Seed the feature map
 
-Create `.claude/skills/verify-<app>/features/README.md` plus one file per user-facing feature you can identify (aim for the top three to five to start, from routes, commands, menus or docs). Follow the shape in [`references/feature-map-example/`](references/feature-map-example/): a README index (baseline preconditions, driving conventions, proof and skip reporting, the feature entry contract, the list of features) and one file per feature.
+Create `.claude/skills/verify/features/README.md` plus one file per user-facing feature you can identify (aim for the top three to five to start, from routes, commands, menus or docs). Follow the shape in [`references/feature-map-example/`](references/feature-map-example/): a README index (baseline preconditions, driving conventions, proof and skip reporting, the feature entry contract, the list of features) and one file per feature.
 
 Each feature file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. Its four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>` and `Gotchas`. If the seed data lacks a precondition a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`. Never weaken the journey to make it pass. The map is the repository's maintained verification source: a proof that drives one convenient entry point is incomplete when the map lists others.
 
@@ -77,7 +79,7 @@ A generated skill that was never executed is a draft, not a deliverable. If you 
 
 Commit the skill on a branch and open a pull request, unless the person asked for something else. Report: the surface it drives, the feature you proved with the path to its evidence, the features the map lists, and any steps that stay unverified. If you replaced a hand-written skill, say what carried over and what you dropped and why; the PR description says the same.
 
-Then point at `/verify:maintain` for keeping the map honest as the app changes. Suggest a cadence only if asked. From now on, "prove it in the app" is a step any agent can run in this repository: `/verify-<app>`, and `/standard:review` uses it when the repository is on the standard.
+Then point at `/verify:maintain` for keeping the map honest as the app changes. Suggest a cadence only if asked. From now on, "prove it in the app" is a step any agent can run in this repository: `/verify`, which Claude also runs before commits from the next session on, and `/standard:review` uses it when the repository is on the standard.
 
 ---
 

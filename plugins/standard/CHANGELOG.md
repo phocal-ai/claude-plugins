@@ -6,6 +6,12 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.2.2 (2026-12-13)
+
+- Stop hook: the proof bar names a verification skill at `.claude/skills/verify/`, the name verify 2.0 generates, and still finds a `verify-<app>` from verify 1.x. A repository with both uses `verify`.
+- `/standard:review`: proves changed features with either name.
+- Migration: none required. Run `/verify:maintain` to rename a `verify-<app>` skill to `verify`.
+
 ## 2.2.1 (2026-12-13)
 
 The hooks work in cloud sessions, `/standard:review` converges, and the standard says what to do with a flaky test.

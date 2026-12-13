@@ -1,6 +1,6 @@
 ---
 name: review
-description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, and, when the repository has a verify-<app> skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
+description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, and, when the repository has a verify skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
 disable-model-invocation: true
 ---
 
@@ -45,7 +45,7 @@ Go through the changed code against those conventions. For each candidate findin
 
 ## 6. Proof in the running app
 
-A passing gate is not proof the change works. If the repository has a verification skill (`.claude/skills/verify-<app>/`, from `/verify:create`), read its `SKILL.md` and `features/README.md`, and find the mapped features whose behavior the change alters.
+A passing gate is not proof the change works. If the repository has a verification skill (`.claude/skills/verify/` from `/verify:create`, or `verify-<app>` from verify 1.x), read its `SKILL.md` and `features/README.md`, and find the mapped features whose behavior the change alters.
 
 - For each, look for evidence already captured in this conversation or the pull request: the drive, and the resulting state it showed. Evidence from before the last change to that code does not count.
 - Where there is none, run the skill for that feature yourself: Launch, Doctor, the feature's drive, Evidence, Cleanup. Report the evidence path.

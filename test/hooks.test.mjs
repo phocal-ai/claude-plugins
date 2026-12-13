@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url"
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), "../plugins/standard/hooks/verify-before-stop.sh")
 
-const repo = (declaration, { verifySkill = true } = {}) => {
+const repo = (declaration, { verifySkill = "verify" } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), "stop-hook-"))
   const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore" })
   git("init", "-q")
@@ -23,8 +23,8 @@ const repo = (declaration, { verifySkill = true } = {}) => {
   writeFileSync(join(dir, ".gitignore"), "node_modules\n")
   writeFileSync(join(dir, ".claude/standard.json"), JSON.stringify(declaration))
   if (verifySkill) {
-    mkdirSync(join(dir, ".claude/skills/verify-app"), { recursive: true })
-    writeFileSync(join(dir, ".claude/skills/verify-app/SKILL.md"), "---\nname: verify-app\n---\n")
+    mkdirSync(join(dir, `.claude/skills/${verifySkill}`), { recursive: true })
+    writeFileSync(join(dir, `.claude/skills/${verifySkill}/SKILL.md`), `---\nname: ${verifySkill}\n---\n`)
   }
   git("add", "-A")
   git("commit", "-qm", "init")
@@ -58,13 +58,29 @@ describe("Stop hook", () => {
     const first = stop(dir)
     assert.equal(first.decision, "block")
     assert.match(first.reason, /Proof bar/)
-    assert.match(first.reason, /\/verify-app/)
+    assert.match(first.reason, /\/verify \(/)
     assert.equal(stop(dir).decision, "", "the same tree is not asked again")
     writeFileSync(join(dir, "a.ts"), "2\n")
     assert.equal(stop(dir).decision, "block", "a changed tree is asked again")
     assert.equal(stop(dir, { active: true }).decision, "")
     writeFileSync(join(dir, "a.ts"), "3\n")
     assert.equal(stop(dir, { env: { GITHUB_ACTIONS: "true" } }).decision, "", "skipped in GitHub Actions")
+    rmSync(dir, { recursive: true })
+  })
+
+  it("names a verify 1.x skill by its own name", () => {
+    const dir = repo({ gate: "true" }, { verifySkill: "verify-app" })
+    writeFileSync(join(dir, "a.ts"), "1\n")
+    assert.match(stop(dir).reason, /\/verify-app \(/)
+    rmSync(dir, { recursive: true })
+  })
+
+  it("prefers verify when a verify 1.x skill is also present", () => {
+    const dir = repo({ gate: "true" })
+    mkdirSync(join(dir, ".claude/skills/verify-app"), { recursive: true })
+    writeFileSync(join(dir, ".claude/skills/verify-app/SKILL.md"), "---\nname: verify-app\n---\n")
+    writeFileSync(join(dir, "a.ts"), "1\n")
+    assert.match(stop(dir).reason, /\/verify \(/)
     rmSync(dir, { recursive: true })
   })
 
