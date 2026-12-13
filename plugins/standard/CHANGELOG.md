@@ -6,6 +6,15 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.4.0 (2026-12-13)
+
+Review rules now come from what went wrong, and each review checks only the ones a change triggers.
+
+- Seeded `REVIEW.md` gains a `Reliability checklist`: items that say **when** a diff triggers them, what to **check**, and where they came from. It starts with six: stored types gaining fields, migrations, retries, acquired resources, config keys, and changes that loosen the rules themselves.
+- `/standard:review`: a new step 6 checks only the checklist items whose trigger the diff matches, lists them, and blocks on a failed one.
+- New skill `/standard:learn`: mines merged pull requests' review comments, reverts, fix-forwards and incidents. It proposes a rule only for a problem seen on at least two pull requests (or behind a revert or incident) that a diff can show, and prefers a lint rule or test when one could enforce it. Each candidate is tested against the change that caused the problem and against clean merged changes. It reads the last 90 days on every run and proposes deleting items that have been in REVIEW.md for 90 days and matched nothing; it lists seeded items instead of deleting them, since `/standard:apply` restores them. It opens one `standard: learn` pull request for a person to approve and never merges. The weekly drift run calls it after `/standard:drift`, whether or not anything drifted.
+- Migration: run `/standard:apply` to add the `Reliability checklist` to `REVIEW.md`, keeping the repository's own rules.
+
 ## 2.3.0 (2026-12-13)
 
 The standard seeds the rules Claude's review and pull-request tools read, so every repository starts with them.

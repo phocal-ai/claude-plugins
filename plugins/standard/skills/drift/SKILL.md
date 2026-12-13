@@ -27,3 +27,5 @@ Report how the current repository differs from the standard. Read-only: change n
 ## In a scheduled run
 
 When a schedule runs this without a person (the weekly drift routine), and the second check finds drift: run `/standard:apply` on a new branch `standard/v<version>` from the repository's integration branch (`dev`), pass the gate, push, and open a pull request whose description is the report above. Never merge it. When a pull request from an earlier run is still open, update that one instead of opening another. When nothing drifted, open nothing; a stale override alone is listed in an issue titled `standard: overrides due for review`, updated rather than duplicated.
+
+Whether or not anything drifted, then follow `${CLAUDE_PLUGIN_ROOT}/skills/learn/SKILL.md` (`/standard:learn`), which may open its own pull request of proposed review rules.

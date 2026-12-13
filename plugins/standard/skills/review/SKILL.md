@@ -44,7 +44,11 @@ The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond 
 
 Go through the changed code against those conventions. For each candidate finding, open the code and confirm it; drop anything you cannot point at. When the same problem shows up in several places, report it once as a class with every location, so one round fixes all of them. A problem in code this change did not introduce is pre-existing: it never blocks, and the author is not on the hook for it.
 
-## 6. Proof in the running app
+## 6. Reliability checklist
+
+When `REVIEW.md` on the integration branch has a `Reliability checklist`, read the diff for each item's trigger and check only the items that match, usually a handful. A matched item whose check fails blocks. List the matched items in the output, so the author sees what was checked.
+
+## 7. Proof in the running app
 
 A passing gate is not proof the change works. If the repository has a verification skill (`.claude/skills/verify/` from `/verify:create`, or `verify-<app>` from verify 1.x), read its `SKILL.md` and `features/README.md`, and find the mapped features whose behavior the change alters.
 
@@ -58,6 +62,7 @@ Without a verification skill, a change a user can see (a UI, a CLI, an endpoint)
 ## Output: blocking problems only
 
 - Only problems you would block the merge for, each tagged Important. For each: `file:line` (every location, for a class), the convention it breaks (the skill and its section, or the repository rule), and the change that fixes it.
+- The reliability checklist items the diff matched, one line each, whether or not they found anything.
 - Mark anything you could not confirm and say where you looked.
 - Non-blocking suggestions go in one short trailing list of at most five items, each tagged Nit or Pre-existing.
 - Start with the count of blocking problems, and the round number when there were earlier reviews. If nothing blocks, say so in one line.

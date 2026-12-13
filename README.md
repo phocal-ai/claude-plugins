@@ -47,6 +47,7 @@ Then `/standard:apply`, and `/verify:create` once the app runs. A repository who
 | `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`; seeds `REVIEW.md` and the steward skill |
 | `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                          |
 | `/standard:override`   | Records a deliberate difference with its reason and review date                                                          |
+| `/standard:learn`      | Proposes review rules from repeated review comments, reverts and incidents, prunes stale ones, in one PR for a person    |
 | `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                            |
 | `typescript` skill     | Types as evidence and what the strict flags mean for code                                                                |
 | `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                          |
@@ -73,7 +74,7 @@ The generated `verify` skill is committed with the repository, so it works witho
 
 ```json
 {
-  "standard": "2.3.0",
+  "standard": "2.4.0",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
@@ -97,11 +98,11 @@ The generated `verify` skill is committed with the repository, so it works witho
 
 ## Keeping it current
 
-| Run      | Where                            | When         | What                                                                                         |
-| -------- | -------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
-| Upstream | `.github/workflows/upstream.yml` | Mondays      | Raises tool minimums to the newest npm releases, proves them on `fixtures/`, opens a PR here |
-| Drift    | A Claude Code scheduled task     | Tuesdays     | Checks each repository against the newest standard; on drift, `/standard:apply` and a PR     |
-| Local    | Each repository's gate and CI    | Every change | `.claude/standard.mjs check` against the applied version, offline                            |
+| Run      | Where                            | When         | What                                                                                                             |
+| -------- | -------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Upstream | `.github/workflows/upstream.yml` | Mondays      | Raises tool minimums to the newest npm releases, proves them on `fixtures/`, opens a PR here                     |
+| Drift    | A Claude Code scheduled task     | Tuesdays     | Checks each repository against the newest standard; on drift, `/standard:apply` and a PR; then `/standard:learn` |
+| Local    | Each repository's gate and CI    | Every change | `.claude/standard.mjs check` against the applied version, offline                                                |
 
 ## Changing the standard
 
