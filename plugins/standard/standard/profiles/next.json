@@ -1,0 +1,13 @@
+{
+  "$comment": "Next.js apps. Use with react.",
+  "check": {
+    "oxlint": {
+      "plugins": ["nextjs"]
+    }
+  },
+  "render": {
+    "oxlint": {
+      "ignorePatterns": ["**/.next/**", "**/out/**", "**/next-env.d.ts"]
+    }
+  }
+}

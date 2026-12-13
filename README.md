@@ -1,0 +1,93 @@
+# claude-plugins
+
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal`, with one plugin so far: **`standard`**, the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
+
+## How it works
+
+1. **The plugin defines.** `plugins/standard/standard/standard.json` and its profiles state the standard as data: tool versions, scripts, lint rules, formatter options, tsconfig flags, Claude Code permissions. Skills carry what a config cannot say (Effect 4 patterns, type discipline).
+2. **Claude applies.** In a repository, `/standard:apply` writes the repository's own config from the standard, installs the tools and records the version it applied.
+3. **The repository owns.** Everything lands as ordinary committed files. CI and people without Claude use them unchanged. Nothing depends on this plugin at run time.
+4. **Overrides are declared.** A repository differs from the standard only through `overrides` in `.claude/standard.json`, each with a reason.
+5. **Drift is checked.** `.claude/standard.mjs check` runs offline in each repository's gate. A weekly run compares each repository with the newest standard and opens a pull request when it drifted.
+
+## Install in a repository
+
+Commit this to the repository's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "phocal": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
+  },
+  "enabledPlugins": { "standard@phocal": true }
+}
+```
+
+Each contributor then runs once, in the repository:
+
+```bash
+claude plugin install standard@phocal --scope project
+```
+
+Then `/standard:apply`. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
+
+## What the plugin holds
+
+| Piece                     | What it does                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/standard:apply`         | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                  |
+| `/standard:drift`         | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                  |
+| `/standard:override`      | Records a deliberate difference with its reason and review date                                                  |
+| `effect` skill            | Effect 4 conventions, loaded when Claude works on Effect code                                                    |
+| `typescript` skill        | Types as evidence and what the strict flags mean for code                                                        |
+| `/standard:review-effect` | A blocking-only review of Effect code                                                                            |
+| PostToolUse hook          | Formats each edited file with the repository's oxfmt and returns oxlint's findings                               |
+| Stop hook                 | Runs the repository's gate before a turn ends when the tree is dirty                                             |
+| `scripts/standard.mjs`    | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs` |
+
+Both hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools.
+
+## `.claude/standard.json`
+
+```json
+{
+  "standard": "1.0.0",
+  "profiles": ["base", "effect", "node"],
+  "files": { "tsconfig": "tsconfig.base.json" },
+  "gate": "pnpm check",
+  "hooks": { "formatOnEdit": true, "checkOnStop": true },
+  "overrides": [
+    {
+      "path": "tsconfig.compilerOptions.exactOptionalPropertyTypes",
+      "value": false,
+      "reason": "Turned on package by package in #123",
+      "review": "2027-03-01"
+    }
+  ],
+  "additions": []
+}
+```
+
+- `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`).
+- `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
+- `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
+
+## Keeping it current
+
+| Run      | Where                            | When         | What                                                                                         |
+| -------- | -------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| Upstream | `.github/workflows/upstream.yml` | Mondays      | Raises tool minimums to the newest npm releases, proves them on `fixtures/`, opens a PR here |
+| Drift    | A Claude Code scheduled task     | Tuesdays     | Checks each repository against the newest standard; on drift, `/standard:apply` and a PR     |
+| Local    | Each repository's gate and CI    | Every change | `.claude/standard.mjs check` against the applied version, offline                            |
+
+## Changing the standard
+
+Edit `standard.json` or a profile, bump the version in it and in `plugins/standard/.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry with its migration note, then:
+
+```bash
+pnpm install && (cd fixtures/node-effect && pnpm install) && (cd fixtures/react && pnpm install)
+pnpm fixtures   # render the standard into the fixtures
+pnpm check      # the checker's tests
+```
+
+CI fails when the fixtures differ from what the standard renders, or when a fixture's own gate fails.

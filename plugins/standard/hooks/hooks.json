@@ -1,0 +1,28 @@
+{
+  "description": "The standard's two Claude Code gates: format and lint each edited file, and run the repository's check before a turn ends. Both act only in a repository with .claude/standard.json and use that repository's own installed tools.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/format-and-lint.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/verify-before-stop.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

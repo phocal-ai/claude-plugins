@@ -1,0 +1,20 @@
+{
+  "$comment": "Code that Node runs straight from .ts sources (type stripping): NodeNext resolution and .ts extensions in relative imports.",
+  "check": {
+    "tsconfig": {
+      "compilerOptions": {
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "allowImportingTsExtensions": true,
+        "rewriteRelativeImportExtensions": true
+      }
+    }
+  },
+  "render": {
+    "tsconfig": {
+      "compilerOptions": {
+        "types": ["node"]
+      }
+    }
+  }
+}

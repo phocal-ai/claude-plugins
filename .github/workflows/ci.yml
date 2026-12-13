@@ -1,0 +1,64 @@
+name: CI
+
+# Every change to the standard is proven on real tools before a repository receives it: the checker's tests, the
+# fixtures rendered from the standard (they must match what is committed), then each fixture's own gate.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install every fixture
+        run: for dir in fixtures/*/; do (cd "$dir" && pnpm install --no-frozen-lockfile); done
+      - name: Fixtures match the standard
+        run: |
+          node scripts/sync-fixtures.mjs
+          if ! git diff --exit-code -- fixtures; then
+            echo "::error::The fixtures differ from what the standard renders. Run pnpm fixtures (after pnpm install in each fixture) and commit the result."
+            exit 1
+          fi
+      - name: Each fixture passes its gate
+        run: for dir in fixtures/*/; do echo "::group::$dir"; (cd "$dir" && pnpm check); echo "::endgroup::"; done
+
+  # The one check the organization's "Protect main" ruleset requires.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [check, fixtures]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          [ "${{ needs.check.result }}" = success ] && [ "${{ needs.fixtures.result }}" = success ]

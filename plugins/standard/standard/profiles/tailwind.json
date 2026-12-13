@@ -1,0 +1,8 @@
+{
+  "$comment": "Tailwind CSS: oxfmt sorts class lists.",
+  "check": {
+    "oxfmt": {
+      "sortTailwindcss": true
+    }
+  }
+}

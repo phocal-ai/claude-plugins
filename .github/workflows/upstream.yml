@@ -1,0 +1,90 @@
+name: Upstream
+
+# Weekly: raise the standard's tool minimums to the newest releases on npm (scripts/upstream.mjs, within each
+# 1.x+ major), render the fixtures with them and run each fixture's gate, then open a pull request against main
+# with the result. Nothing merges on its own: a person reviews it, and once it is merged the weekly drift run
+# carries the new version into each repository.
+#
+# Deterministic, no agent and no secret beyond GITHUB_TOKEN. The pull request is opened with GITHUB_TOKEN, so
+# GitHub does not start CI on it: the fixture run below is its check, and its result is in the body. Needs
+# "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream
+  cancel-in-progress: false
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: One open update at a time
+        id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --state open --base main --json headRefName -q '[.[] | select(.headRefName | startswith("upstream/"))] | length')
+          echo "ready=$([ "$open" = 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Raise the tool minimums
+        if: steps.ready.outputs.ready == 'true'
+        run: node scripts/upstream.mjs | tee "$RUNNER_TEMP/report.md"
+
+      - name: Prove them on the fixtures
+        id: fixtures
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # Install, render with the new ranges, install what they now name, render again with the new formatter.
+          for dir in fixtures/*/; do (cd "$dir" && pnpm install --no-frozen-lockfile); done
+          node scripts/sync-fixtures.mjs
+          for dir in fixtures/*/; do (cd "$dir" && pnpm install --no-frozen-lockfile); done
+          node scripts/sync-fixtures.mjs
+          status=passed
+          for dir in fixtures/*/; do
+            if ! (cd "$dir" && pnpm check) > "$RUNNER_TEMP/$(basename "$dir").log" 2>&1; then
+              status=failed
+              { echo; echo "<details><summary>$(basename "$dir") failed</summary>"; echo; echo '```'; tail -n 40 "$RUNNER_TEMP/$(basename "$dir").log"; echo '```'; echo "</details>"; } >> "$RUNNER_TEMP/report.md"
+            fi
+          done
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request
+        if: steps.fixtures.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.fixtures.outputs.status }}
+        run: |
+          version=$(jq -r .version plugins/standard/standard/standard.json)
+          branch="upstream/v$version"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A plugins fixtures
+          git commit -q -m "standard $version: raise tool minimums"
+          git push origin "$branch"
+          {
+            echo "Standard $version. Fixtures: **$STATUS**."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "---"
+            echo "Opened by the weekly [Upstream workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Merging it releases the version; the weekly drift run then opens a pull request in each repository on the standard."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$branch" --title "standard $version: raise tool minimums" --body-file "$RUNNER_TEMP/body.md"

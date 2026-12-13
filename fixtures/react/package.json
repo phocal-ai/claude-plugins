@@ -1,0 +1,27 @@
+{
+  "name": "fixture-react",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "standard": "node .claude/standard.mjs check",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm standard",
+    "lint": "oxlint --type-aware --disable-nested-config --deny-warnings",
+    "lint:fix": "oxlint --type-aware --disable-nested-config --fix",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check ."
+  },
+  "dependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
