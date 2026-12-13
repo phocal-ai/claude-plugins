@@ -1,0 +1,10 @@
+{
+  "name": "standard",
+  "version": "1.0.0",
+  "description": "The phocal-ai engineering standard: oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service and Effect 4 conventions. /standard:apply sets a repository up, /standard:drift checks it, /standard:override records a deliberate difference.",
+  "author": { "name": "phocal-ai" },
+  "homepage": "https://github.com/phocal-ai/claude-plugins",
+  "repository": "https://github.com/phocal-ai/claude-plugins",
+  "license": "MIT",
+  "keywords": ["oxlint", "oxfmt", "tsgo", "effect", "standard", "drift"]
+}

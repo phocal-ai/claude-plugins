@@ -1,0 +1,27 @@
+{
+  "$comment": "React code: hooks and accessibility rules. A repo that also uses node keeps NodeNext in its base tsconfig and sets bundler resolution in each app's own tsconfig.",
+  "check": {
+    "oxlint": {
+      "plugins": ["react", "jsx-a11y"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error"
+      }
+    }
+  },
+  "render": {
+    "tsconfig": {
+      "compilerOptions": {
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "jsx": "react-jsx"
+      }
+    },
+    "oxlint": {
+      "rules": {
+        "react/react-in-jsx-scope": "off"
+      }
+    }
+  }
+}

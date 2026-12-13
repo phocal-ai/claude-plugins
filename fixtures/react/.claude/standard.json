@@ -1,0 +1,7 @@
+{
+  "profiles": ["base", "react", "tailwind"],
+  "gate": "pnpm check",
+  "overrides": [],
+  "additions": [],
+  "standard": "1.0.0"
+}

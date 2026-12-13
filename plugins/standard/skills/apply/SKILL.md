@@ -1,0 +1,72 @@
+---
+name: apply
+description: Set up or update a repository to the phocal-ai engineering standard (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, the Claude Code gates). Use for "/standard:apply", "adopt the standard", "set up oxlint and oxfmt here", "update to the latest standard", or when the drift check reports drift.
+disable-model-invocation: true
+---
+
+Bring the current repository to the standard this plugin ships, as one reviewable change the repository owns. The plugin defines; the repository commits its own config. Never add a runtime dependency on the plugin.
+
+The plugin's files are under `${CLAUDE_PLUGIN_ROOT}`. The script is `${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs`, the standard is `${CLAUDE_PLUGIN_ROOT}/standard/`, and `${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md` says what changed between versions and how to migrate.
+
+## 1. Declaration
+
+Read `.claude/standard.json`. If it is missing, write one:
+
+```json
+{
+  "profiles": ["base"],
+  "files": {},
+  "gate": "pnpm check",
+  "hooks": { "formatOnEdit": true, "checkOnStop": true },
+  "overrides": [],
+  "additions": []
+}
+```
+
+- `profiles`: `base` plus each that fits (`ls ${CLAUDE_PLUGIN_ROOT}/standard/profiles`): `effect` when the code uses Effect, `node` when Node runs `.ts` sources directly, `react`, `next`, `tailwind`. Read each profile's `$comment`. Ask the person only when the code does not settle it.
+- `files`: only for a path that differs from the default (`package.json`, `tsconfig.base.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `.claude/settings.json`), for example `"tsconfig": "config/typescript-config/base.json"`.
+- `gate`: the one command that runs format check, lint, typecheck and tests.
+- `hooks`: set one to `false` only when the repository has its own hook for the same job; say which in the change's description.
+
+## 2. Where the repository stands
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs check --standard ${CLAUDE_PLUGIN_ROOT}/standard
+node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs render --standard ${CLAUDE_PLUGIN_ROOT}/standard
+```
+
+`check` lists every difference by path. `render` prints the config the standard implies. If the repository already applied an older version (`standard` in the declaration), read the CHANGELOG entries since then first and follow their migration notes.
+
+## 3. Close each difference
+
+Work through the drift list. For each path, change the repository's own config to match, merging rather than replacing:
+
+- **Keep what is the repository's**: `ignorePatterns`, scoped `overrides` blocks in `.oxlintrc.json`, extra rules, `paths`, `include`, per-app tsconfigs, extra scripts and hooks. Stricter than the standard is always fine.
+- **Tools**: add or raise devDependencies with `pnpm add -D -w <name>@<range>` (or the catalog entry when the repository uses `catalog:`), then `pnpm install`.
+- **Switching tools** (ESLint to oxlint, Prettier to oxfmt): port the repository's custom rules first (oxlint JS plugins load ESLint-style rules through `jsPlugins`), make the formatter switch its own commit, add that commit to `.git-blame-ignore-revs`, and remove the old tool's config and packages in the same change.
+- **A difference that must stay**: do not force it. Record it with `/standard:override`, which needs a reason the person agrees with. Typical: a flag whose fix is a separate project, such as `exactOptionalPropertyTypes` in a large codebase, with a `review` date.
+- **Claude settings**: merge the `permissions.deny` entries into `.claude/settings.json`. If the repository's settings run its own copy of the plugin's two hooks (`format-and-lint`, `verify-before-stop`), remove those entries; the plugin runs them now. Make sure the settings enable the plugin:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "phocal": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
+  },
+  "enabledPlugins": { "standard@phocal": true }
+}
+```
+
+## 4. Lock and verify
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs lock --standard ${CLAUDE_PLUGIN_ROOT}/standard
+node .claude/standard.mjs check
+```
+
+`lock` writes `.claude/standard.lock.json` (the resolved standard), copies the checker to `.claude/standard.mjs` and records the version. Then add the offline check to the gate, so a hand edit that breaks the standard fails like a test: a `standard` script (`node .claude/standard.mjs check`) that the gate runs.
+
+Run the gate. It must pass. A failure the new config surfaces (a new lint finding, a new Effect diagnostic) is fixed in the code when the fix is small and clear; otherwise it becomes an override with its reason, and the description says so.
+
+## 5. Hand over
+
+Follow the repository's own rules for branches, commits and pull requests (its CLAUDE.md). The description lists: the standard version and profiles, each change grouped by tool, every override added with its reason, and anything the person must do (a secret, a setting).

@@ -1,0 +1,28 @@
+---
+name: drift
+description: Check the current repository against the phocal-ai engineering standard and explain what drifted, which overrides are stale and whether a newer standard exists. Use for "/standard:drift", "check drift", "are we on the standard", "is the standard up to date here".
+---
+
+Report how the current repository differs from the standard. Read-only: change nothing.
+
+1. Run both checks:
+
+   ```bash
+   node .claude/standard.mjs check                       # against the version this repository applied (offline)
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs check --standard ${CLAUDE_PLUGIN_ROOT}/standard --strict
+   ```
+
+   The first catches hand edits since the last apply. The second compares with the plugin's newest standard, so a newer version shows up as drift on whatever it changed, and `--strict` also fails on overrides that match nothing any more or are past their `review` date.
+
+   If `.claude/standard.json` is missing, the repository has not adopted the standard: say so and point at `/standard:apply`.
+
+2. Report, shortest first:
+   - The applied version and the newest one, and the CHANGELOG entries in between (`${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md`), one line each.
+   - Each drift path: what the standard expects, what the repository has, and whether `/standard:apply` would fix it mechanically or it needs a decision.
+   - Overrides that are unused (remove them), invalid (no reason) or due for review.
+
+3. Recommend one next step: nothing, `/standard:apply`, or a decision for the person.
+
+## In a scheduled run
+
+When a schedule runs this without a person (the weekly drift routine), and the second check finds drift: run `/standard:apply` on a new branch `standard/v<version>` from the repository's integration branch (`dev`), pass the gate, push, and open a pull request whose description is the report above. Never merge it. When a pull request from an earlier run is still open, update that one instead of opening another. When nothing drifted, open nothing; a stale override alone is listed in an issue titled `standard: overrides due for review`, updated rather than duplicated.

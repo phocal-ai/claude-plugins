@@ -1,0 +1,170 @@
+// Tests for plugins/standard/scripts/standard.mjs: the drift check is the only thing between a repository and
+// the standard, so each test plants one kind of difference and asserts the check reports it, and nothing else.
+import assert from "node:assert/strict"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { describe, it } from "node:test"
+import { fileURLToPath } from "node:url"
+
+import {
+  compare,
+  compareVersions,
+  merge,
+  parseJsonc,
+  render,
+  resolveStandard
+} from "../plugins/standard/scripts/standard.mjs"
+
+const STANDARD = join(dirname(fileURLToPath(import.meta.url)), "../plugins/standard/standard")
+
+/** A repository that renders the resolved standard exactly: the check must find nothing in it. */
+const conformingRepo = (profiles, edit = (files) => files) => {
+  const repo = mkdtempSync(join(tmpdir(), "standard-"))
+  const standard = resolveStandard(STANDARD, profiles)
+  const rendered = render(standard)
+  const pkg = {
+    name: "fixture",
+    packageManager: "pnpm@10.28.0",
+    scripts: { ...rendered["package.json"].scripts, typecheck: "tsc -p tsconfig.json", test: "vitest run" },
+    devDependencies: rendered["package.json"].devDependencies
+  }
+  const files = edit({
+    "package.json": pkg,
+    ".oxlintrc.json": rendered[".oxlintrc.json"],
+    ".oxfmtrc.json": rendered[".oxfmtrc.json"],
+    "tsconfig.base.json": rendered["tsconfig.base.json"],
+    ".claude/settings.json": rendered[".claude/settings.json"],
+    ".editorconfig": rendered[".editorconfig"],
+    ".nvmrc": rendered[".nvmrc"]
+  })
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, name)), { recursive: true })
+    writeFileSync(join(repo, name), typeof content === "string" ? content : JSON.stringify(content, null, 2))
+  }
+  return { repo, standard }
+}
+
+describe("compare", () => {
+  it("finds no drift in a repository rendered from the standard, for every profile", () => {
+    const { repo, standard } = conformingRepo(["base", "effect", "node", "react", "next", "tailwind"])
+    const result = compare(repo, standard, {})
+    assert.deepEqual(result.drift, [])
+  })
+
+  it("reports a weaker tsconfig flag, an older tool and a missing lint rule, each by path", () => {
+    const { repo, standard } = conformingRepo(["base", "effect"], (files) => {
+      files["tsconfig.base.json"].compilerOptions.exactOptionalPropertyTypes = false
+      files["package.json"].devDependencies["@effect/tsgo"] = "~0.63.0"
+      delete files[".oxlintrc.json"].rules["typescript/no-explicit-any"]
+      return files
+    })
+    const paths = compare(repo, standard, {}).drift.map((f) => f.path)
+    assert.deepEqual(paths.toSorted(), [
+      "devDependencies.@effect/tsgo",
+      "oxlint.rules.typescript/no-explicit-any",
+      "tsconfig.compilerOptions.exactOptionalPropertyTypes"
+    ])
+  })
+
+  it("accepts a stricter repository: newer tools, a warn rule raised to error", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      files["package.json"].devDependencies.oxlint = "^2.0.0"
+      files[".oxlintrc.json"].categories.perf = "error"
+      return files
+    })
+    assert.deepEqual(compare(repo, standard, {}).drift, [])
+  })
+
+  it("moves a difference with an override to overridden, and flags overrides without a reason or a difference", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      files[".oxfmtrc.json"].printWidth = 80
+      return files
+    })
+    const result = compare(repo, standard, {
+      overrides: [
+        { path: "oxfmt.printWidth", value: 80, reason: "Wide tables in docs" },
+        { path: "oxfmt.semi", value: true },
+        { path: "tsconfig.compilerOptions.strict", value: false, reason: "Nothing differs here", review: "2000-01-01" }
+      ]
+    })
+    assert.deepEqual(result.drift, [])
+    assert.deepEqual(
+      result.overridden.map((f) => f.path),
+      ["oxfmt.printWidth"]
+    )
+    assert.deepEqual(
+      result.invalid.map((o) => o.path),
+      ["oxfmt.semi"]
+    )
+    assert.deepEqual(
+      result.unused.map((o) => o.path),
+      ["oxfmt.semi", "tsconfig.compilerOptions.strict"]
+    )
+    assert.deepEqual(
+      result.due.map((o) => o.path),
+      ["tsconfig.compilerOptions.strict"]
+    )
+  })
+
+  it("reads a tsconfig through a relative extends, and Effect diagnostics from its plugin entry", () => {
+    const { repo, standard } = conformingRepo(["base", "effect"], (files) => {
+      files["config/base.json"] = files["tsconfig.base.json"]
+      files["config/base.json"].compilerOptions.plugins[0].diagnosticSeverity.effectInFailure = "warning"
+      files["tsconfig.base.json"] = '{ "extends": "./config/base.json", // comment\n "compilerOptions": {}, }'
+      return files
+    })
+    const paths = compare(repo, standard, {}).drift.map((f) => f.path)
+    assert.deepEqual(paths, ["effectDiagnostics.effectInFailure"])
+  })
+
+  it("resolves a catalog: version from pnpm-workspace.yaml and finds a tool only a workspace package declares", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      files["package.json"].devDependencies.typescript = "catalog:"
+      delete files["package.json"].devDependencies.vitest
+      files["pnpm-workspace.yaml"] = "packages:\n  - packages/*\n\ncatalog:\n  'typescript': ^6.0.3\n"
+      files["packages/a/package.json"] = { name: "a", devDependencies: { vitest: "^4.1.0" } }
+      return files
+    })
+    const drift = compare(repo, standard, {}).drift.map((f) => [f.path, f.actual])
+    assert.deepEqual(drift, [
+      ["devDependencies.typescript", "^6.0.3"],
+      ["devDependencies.vitest", "^4.1.0"]
+    ])
+  })
+
+  it("reports scripts that lack a token the standard names", () => {
+    const { repo, standard } = conformingRepo(["base"], (files) => {
+      files["package.json"].scripts.lint = "oxlint --type-aware"
+      delete files["package.json"].scripts.check
+      return files
+    })
+    const paths = compare(repo, standard, {}).drift.map((f) => f.path)
+    assert.deepEqual(paths, ["scripts.lint", "scripts.check"])
+  })
+})
+
+describe("helpers", () => {
+  it("compares the lowest version a range allows", () => {
+    assert.ok(compareVersions("~0.63.0", "~0.76.0") < 0)
+    assert.ok(compareVersions("^1.97.0", "^1.96.0") > 0)
+    assert.equal(compareVersions("24", "24.0.0"), 0)
+    assert.ok(Number.isNaN(compareVersions("workspace:*", "^1.0.0")))
+  })
+
+  it("parses comments and trailing commas but leaves // inside strings alone", () => {
+    assert.deepEqual(parseJsonc('{ "a": "http://x", /* b */ "c": [1,], }'), { a: "http://x", c: [1] })
+  })
+
+  it("merges string arrays as a union and lets later scalars win", () => {
+    assert.deepEqual(merge({ a: ["x"], b: 1, c: { d: 1 } }, { a: ["y", "x"], b: 2, c: { e: 2 } }), {
+      a: ["x", "y"],
+      b: 2,
+      c: { d: 1, e: 2 }
+    })
+  })
+
+  it("refuses an unknown profile", () => {
+    assert.throws(() => resolveStandard(STANDARD, ["base", "angular"]), /Unknown profile "angular"/)
+  })
+})

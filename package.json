@@ -1,0 +1,24 @@
+{
+  "name": "claude-plugins",
+  "private": true,
+  "description": "Claude Code plugins for phocal-ai repositories; scripts and tests for the standard plugin",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint": "oxlint --deny-warnings plugins scripts test",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm test",
+    "fixtures": "node scripts/sync-fixtures.mjs",
+    "upstream": "node scripts/upstream.mjs"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.96.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
