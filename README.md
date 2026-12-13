@@ -41,21 +41,22 @@ Then `/standard:apply`, and `/verify:create` once the app runs. A repository who
 
 ## What the plugin holds
 
-| Piece                  | What it does                                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                              |
-| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                   |
-| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                   |
-| `/standard:override`   | Records a deliberate difference with its reason and review date                                                   |
-| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                     |
-| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                         |
-| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                   |
-| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                |
-| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar |
-| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs`  |
-| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`                |
+| Piece                  | What it does                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                                 |
+| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                      |
+| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                      |
+| `/standard:override`   | Records a deliberate difference with its reason and review date                                                      |
+| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                        |
+| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                            |
+| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                      |
+| SessionStart hook      | In a cloud session without `node_modules`, runs `pnpm install --frozen-lockfile` so the other hooks and the gate run |
+| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                   |
+| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar    |
+| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs`     |
+| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`                   |
 
-Both hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools.
+The hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools. A fresh cloud VM has none, so the SessionStart hook installs them there; a local session without `node_modules` is told the hooks are idle.
 
 ## The `verify` plugin
 
@@ -72,11 +73,11 @@ The generated `verify-<app>` skill is committed with the repository, so it works
 
 ```json
 {
-  "standard": "2.2.0",
+  "standard": "2.2.1",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
-  "hooks": { "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
+  "hooks": { "installOnStart": true, "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
   "overrides": [
     {
       "path": "tsconfig.compilerOptions.exactOptionalPropertyTypes",
@@ -90,7 +91,7 @@ The generated `verify-<app>` skill is committed with the repository, so it works
 ```
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
-- `hooks`: each defaults to `true`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify-<app>` skill. Set one to `false` only when the repository has its own hook for the same job.
+- `hooks`: each defaults to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify-<app>` skill. Set one to `false` only when the repository has its own hook for the same job.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

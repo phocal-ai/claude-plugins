@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: TypeScript style for phocal-ai repositories: types as evidence, parse once at the boundary, no any, no non-null assertion, no erased casts, and what the strict tsconfig flags of the standard mean for code. Use when writing or reviewing TypeScript in a repository on the standard.
+description: TypeScript style for phocal-ai repositories: types as evidence, parse once at the boundary, no any, no non-null assertion, no erased casts, what the strict tsconfig flags of the standard mean for code, and what to do with a flaky test. Use when writing or reviewing TypeScript in a repository on the standard.
 ---
 
 The standard's tsconfig is strict: `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`, `erasableSyntaxOnly`. A repository may relax one only through an override in `.claude/standard.json`; check there before assuming a flag is on.
@@ -23,3 +23,7 @@ A type records where a value came from and what has been checked about it. Keep 
 - **Never erase a type and assert it back** (`x as unknown as T`, `as any as T`). An assertion parses nothing. Redesign the boundary instead: use the owning schema, a typed constructor or a brand.
 - A single `as` is allowed only where TypeScript cannot express an invariant that holds at runtime. It needs a `// SAFETY:` comment saying why the invariant holds, and a `// Verified by:` line naming the test that fails if it breaks.
 - No plain `any`, no non-null `!` (branch on the value, or use `Option` / `Array.head`). `pnpm lint` fails on both.
+
+## Flaky tests
+
+A test that fails only sometimes is a bug in the test or in the code, not noise. Find the cause and fix it. Don't make it pass with a sleep, a retry, a longer timeout or `.skip`. If you can't find the cause, delete the test, and in the commit message say why and what it was meant to cover. In Effect code, control time with `TestClock`, as the effect skill says.

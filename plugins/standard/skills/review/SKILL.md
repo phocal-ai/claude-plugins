@@ -12,7 +12,14 @@ Read `.claude/standard.json`. If it is missing, the repository has not adopted t
 
 Note the `profiles` and the `overrides`. A difference the repository recorded as an override, with its reason, is not a finding.
 
-## 2. What the tools already say
+## 2. Earlier rounds
+
+Look for earlier reviews of this change, in this conversation or on its pull request (its reviews and review comments, through `gh api`). Review has to converge, so when there are any:
+
+- Review only what changed since the last review (`git diff <reviewed commit>..HEAD`), and check that each earlier blocking finding was fixed. Don't raise again a finding that was fixed or that the author answered with a reason.
+- Count the rounds. When this change has already been through three rounds of findings and fixes, don't send a fourth list. Say what keeps coming back, and ask the author to reconsider the approach, or a person to decide.
+
+## 3. What the tools already say
 
 ```bash
 node .claude/standard.mjs check   # the repository's config against the version it applied
@@ -20,7 +27,7 @@ node .claude/standard.mjs check   # the repository's config against the version 
 
 Then run the repository's gate (`gate` in the declaration, `pnpm check` by default). Report each drift line from the check and each failure from the gate that the change caused; they block. Do not repeat what the gate reports in your own words, and do not look for what lint, format or typecheck already enforce: spend the review on what they cannot see.
 
-## 3. The conventions to review against
+## 4. The conventions to review against
 
 Read each that applies, in full, before reviewing:
 
@@ -30,13 +37,13 @@ Read each that applies, in full, before reviewing:
 | `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory |
 | Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                          |
 
-The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond their config, which step 2 covered.
+The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond their config, which step 3 covered.
 
-## 4. Review
+## 5. Review
 
-Go through the changed code against those conventions. For each candidate finding, open the code and confirm it; drop anything you cannot point at.
+Go through the changed code against those conventions. For each candidate finding, open the code and confirm it; drop anything you cannot point at. When the same problem shows up in several places, report it once as a class with every location, so one round fixes all of them. A problem in code this change did not introduce is pre-existing: it never blocks, and the author is not on the hook for it.
 
-## 5. Proof in the running app
+## 6. Proof in the running app
 
 A passing gate is not proof the change works. If the repository has a verification skill (`.claude/skills/verify-<app>/`, from `/verify:create`), read its `SKILL.md` and `features/README.md`, and find the mapped features whose behavior the change alters.
 
@@ -49,7 +56,7 @@ Without a verification skill, a change a user can see (a UI, a CLI, an endpoint)
 
 ## Output: blocking problems only
 
-- Only problems you would block the merge for. For each: `file:line`, the convention it breaks (the skill and its section, or the repository rule), and the change that fixes it.
+- Only problems you would block the merge for, each tagged Important. For each: `file:line` (every location, for a class), the convention it breaks (the skill and its section, or the repository rule), and the change that fixes it.
 - Mark anything you could not confirm and say where you looked.
-- Non-blocking suggestions go in one short trailing list of at most five items.
-- If nothing blocks, say so in one line.
+- Non-blocking suggestions go in one short trailing list of at most five items, each tagged Nit or Pre-existing.
+- Start with the count of blocking problems, and the round number when there were earlier reviews. If nothing blocks, say so in one line.

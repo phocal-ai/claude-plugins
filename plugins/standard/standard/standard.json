@@ -1,6 +1,6 @@
 {
   "$comment": "The base of the phocal-ai engineering standard. Profiles in profiles/ add to it. Keys under `check` are what the drift check compares; keys under `render` only seed new config files (and the tools those files run, such as turbo for the rendered `check`) and are never drift. Change it only with a CHANGELOG.md entry and a version bump.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "check": {
     "runtime": {
       "node": "24",

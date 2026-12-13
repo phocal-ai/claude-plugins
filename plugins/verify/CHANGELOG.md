@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (2026-12-13)
+
+- `/verify:create` proves the generated skill can be trusted before handing it over: after the first end-to-end run, it drives the same feature twice more from a fresh launch, and all three runs must reach the same end state. A flaky drive is fixed at its cause, never with a fixed sleep or a retry. The skill's Launch section records how long launch and one drive take. Drives wait on stated conditions, not sleeps.
+- `/verify:maintain` treats a drive that passes on one run and fails on the next as flaky, never clean, and tells a harness race (fixed in the skill) from intermittent product behavior (a product gap).
+
 ## 1.1.0 (2026-12-13)
 
 - `/verify:create` finds a hand-written verification skill (a `verify` or `smoke` skill, a `verify-*` with no feature map, or a recipe in CLAUDE.md or AGENTS.md) and replaces it in place. It carries the old skill's knowledge into the new one and updates every reference, so a repository never has two. A skill under `.claude/skills/` moves with `git mv`. A CLAUDE.md or AGENTS.md recipe becomes a one-line pointer. A skill in another tool's directory, or an unclear match such as a launch-only or test-runner skill, gets a question first. Before, it only looked for `verify-*` and would write a second skill beside the old one.

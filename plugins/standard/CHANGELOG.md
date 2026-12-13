@@ -6,6 +6,15 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.2.1 (2026-12-13)
+
+The hooks work in cloud sessions, `/standard:review` converges, and the standard says what to do with a flaky test.
+
+- New SessionStart hook: in a cloud session (`CLAUDE_CODE_REMOTE=true`) on a repository with no `node_modules`, it runs `pnpm install --frozen-lockfile`. The format, lint and Stop hooks act only with the repository's installed tools, so on a fresh cloud VM they did nothing and the gate never ran before a stop. A failed install is reported to Claude, not to the session. A local session is only told the hooks are idle. Off with `"hooks": { "installOnStart": false }`, for a repository whose own setup installs.
+- `/standard:review`: a new step, Earlier rounds. When the change was reviewed before, it reviews only the diff since then, does not raise fixed or answered findings again, and after three rounds asks for a rethink instead of a fourth list. Findings are tagged Important, Nit or Pre-existing; a problem the change did not introduce never blocks, and a problem in several places is reported once with every location.
+- `typescript` skill: a flaky test is a bug. Fix the cause; no sleeps, retries, longer timeouts or `.skip`. If the cause can't be found, delete the test and say why in the commit message.
+- Migration: none required.
+
 ## 2.2.0 (2026-12-13)
 
 The marketplace is now `phocal-engineering`, freeing `phocal` for a plugin for phocal's users, and the standard checks that a repository's settings use it.
