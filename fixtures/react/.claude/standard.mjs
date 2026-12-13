@@ -210,8 +210,8 @@ const lockedVersions = (repo, name) => {
 }
 
 /**
- * The version of `name` the repository runs, the same for a commit with or without an install: the newest
- * pnpm-lock.yaml resolves, else the newest that an installed copy (`node_modules/<name>`) next to a manifest
+ * The version of `name` the repository runs. With a lockfile it is the same for a commit with or without an
+ * install: the newest pnpm-lock.yaml resolves across its importers, else the newest that an installed copy (`node_modules/<name>`) next to a manifest
  * declaring it reports, else the newest version those manifests pin exactly. `declared` says whether a manifest
  * or the lockfile names the package; `version` is undefined when one does and nothing says which version (a
  * range or a tag, with no lockfile and no install).
