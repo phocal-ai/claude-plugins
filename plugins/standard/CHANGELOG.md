@@ -6,6 +6,14 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.1.0 (2026-12-13)
+
+`/standard:new` starts a repository on the standard, and the rendered config now installs the Turborepo its `check` script runs.
+
+- New command `/standard:new`: scaffolds a pnpm and Turborepo monorepo on Node 24 with the chosen profiles (`packages/core`, `packages/ui`, `apps/web` with Next.js and Tailwind as the profiles call for), the plugin enabled, the standard locked and a CI workflow, then installs, vendors the Effect source for the `effect` profile and runs the gate. `scripts/new.mjs` renders it from the standard and the starters in `scaffold/`, the same sources the plugin's fixtures run.
+- Render: `turbo` (`^2.11.14`) as a devDependency and a `turbo.json` with the tasks the rendered `check` runs (`//#lint`, `typecheck`, `test`); a `standard` script (`node .claude/standard.mjs check`), which the rendered `check` now runs. Render keys seed config and are not drift, so no repository drifts.
+- Migration: none required. A repository whose gate calls `turbo` without installing it adds it with `/standard:apply` (`pnpm add -D -w turbo`) and merges the rendered `turbo.json`.
+
 ## 2.0.0 (2026-12-13)
 
 The `effect` profile now vendors the Effect source, pinned to the installed version, and one review command replaces the Effect-only one.

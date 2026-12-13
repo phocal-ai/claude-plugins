@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "profiles": ["base", "effect", "node"],
   "check": {
     "runtime": {
@@ -151,8 +151,28 @@
       "lint:fix": "oxlint --type-aware --disable-nested-config --fix",
       "format": "oxfmt --write .",
       "format:check": "oxfmt --check .",
-      "check": "pnpm format:check && turbo run //#lint typecheck test",
+      "check": "pnpm format:check && pnpm standard && turbo run //#lint typecheck test",
+      "standard": "node .claude/standard.mjs check",
       "prepare": "effect-tsgo patch"
+    },
+    "devDependencies": {
+      "turbo": "^2.11.14"
+    },
+    "turbo": {
+      "$schema": "https://turborepo.com/schema.json",
+      "globalDependencies": ["tsconfig.base.json"],
+      "tasks": {
+        "//#lint": {
+          "cache": false
+        },
+        "typecheck": {
+          "dependsOn": ["^typecheck"],
+          "outputs": []
+        },
+        "test": {
+          "outputs": []
+        }
+      }
     },
     "oxlint": {
       "rules": {

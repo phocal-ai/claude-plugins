@@ -1,0 +1,12 @@
+{
+  "name": "@scaffold/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/greet.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

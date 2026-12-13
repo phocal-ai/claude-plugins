@@ -7,7 +7,7 @@ export class UnknownName extends Schema.TaggedError<UnknownName>()("UnknownName"
 export class Greeter extends Context.Service<
   Greeter,
   { readonly greet: (name: string) => Effect.Effect<string, UnknownName> }
->()("fixture/Greeter") {}
+>()("@fixture/core/Greeter") {}
 
 export const GreeterLive = Layer.succeed(Greeter, {
   greet: Effect.fn("Greeter.greet")(function* (name: string) {

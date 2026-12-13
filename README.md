@@ -10,6 +10,10 @@ Claude Code plugins for phocal-ai repositories. One marketplace, `phocal`, with 
 4. **Overrides are declared.** A repository differs from the standard only through `overrides` in `.claude/standard.json`, each with a reason.
 5. **Drift is checked.** `.claude/standard.mjs check` runs offline in each repository's gate. A weekly run compares each repository with the newest standard and opens a pull request when it drifted.
 
+## Start a new repository
+
+`/standard:new` scaffolds a pnpm and Turborepo monorepo on Node 24 with the profiles you pick, already on the standard: config rendered from it, the plugin enabled in `.claude/settings.json`, the standard locked, a CI workflow, and starter packages (`packages/core`, `packages/ui`, `apps/web` as the profiles call for). It installs, vendors the Effect source for the `effect` profile and runs the gate, which passes. The scaffold is generated from the standard and from the same starter sources the fixtures run (`plugins/standard/scaffold/`), and `fixtures/scaffold` is a scaffold with every profile, so CI proves a fresh repository passes its gate on every change.
+
 ## Install in a repository
 
 Commit this to the repository's `.claude/settings.json`:
@@ -35,6 +39,7 @@ Then `/standard:apply`. For cloud sessions, an owner adds the same two keys to t
 
 | Piece                  | What it does                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                             |
 | `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                  |
 | `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                  |
 | `/standard:override`   | Records a deliberate difference with its reason and review date                                                  |
@@ -44,6 +49,7 @@ Then `/standard:apply`. For cloud sessions, an owner adds the same two keys to t
 | PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                               |
 | Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty                                             |
 | `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs` |
+| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`               |
 
 Both hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools.
 
@@ -51,7 +57,7 @@ Both hooks act only in a repository with `.claude/standard.json`, and only with 
 
 ```json
 {
-  "standard": "2.0.0",
+  "standard": "2.1.0",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
@@ -85,9 +91,9 @@ Both hooks act only in a repository with `.claude/standard.json`, and only with 
 Edit `standard.json` or a profile, bump the version in it and in `plugins/standard/.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry with its migration note, then:
 
 ```bash
-pnpm install && (cd fixtures/node-effect && pnpm install) && (cd fixtures/react && pnpm install)
+pnpm install && for dir in fixtures/*/; do (cd "$dir" && pnpm install); done
 pnpm fixtures   # render the standard into the fixtures
 pnpm check      # the checker's tests
 ```
 
-CI fails when the fixtures differ from what the standard renders, or when a fixture's own gate fails.
+CI fails when the fixtures differ from what the standard renders, or when a fixture's own gate fails. `fixtures/scaffold` is regenerated whole by `scripts/new.mjs`; the other fixtures take their sources from the starters in `plugins/standard/scaffold/`, so change starter code there.

@@ -1,0 +1,50 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "types": ["node"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "ignoreEffectWarningsInTscExitCode": true,
+        "diagnosticSeverity": {
+          "effectInFailure": "error",
+          "globalErrorInEffectCatch": "error",
+          "globalErrorInEffectFailure": "error",
+          "unnecessaryFailYieldableError": "error",
+          "unnecessaryTypeofType": "error",
+          "effectMapVoid": "error",
+          "unnecessaryPipeChain": "error",
+          "effectSucceedWithVoid": "error",
+          "catchToOrElseSucceed": "error",
+          "unnecessaryEffectGen": "error",
+          "catchUnfailableEffect": "error",
+          "schemaStructWithTag": "error",
+          "multipleCatchTag": "error",
+          "tryCatchInEffectGen": "error",
+          "runEffectInsideEffect": "error",
+          "catchAllToMapError": "error",
+          "unknownInEffectCatch": "error",
+          "schemaSyncInEffect": "error",
+          "unstableApiUsage": "off",
+          "experimentalApiUsage": "off"
+        }
+      }
+    ]
+  }
+}

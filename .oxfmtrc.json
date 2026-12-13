@@ -6,5 +6,5 @@
   "trailingComma": "none",
   "arrowParens": "always",
   "proseWrap": "preserve",
-  "ignorePatterns": ["fixtures/**", "pnpm-lock.yaml"]
+  "ignorePatterns": ["fixtures/**", "plugins/standard/scaffold/**", "pnpm-lock.yaml"]
 }

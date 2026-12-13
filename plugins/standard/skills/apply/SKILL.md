@@ -43,6 +43,7 @@ Work through the drift list. For each path, change the repository's own config t
 
 - **Keep what is the repository's**: `ignorePatterns`, scoped `overrides` blocks in `.oxlintrc.json`, extra rules, `paths`, `include`, per-app tsconfigs, extra scripts and hooks. Stricter than the standard is always fine.
 - **Tools**: add or raise devDependencies with `pnpm add -D -w <name>@<range>` (or the catalog entry when the repository uses `catalog:`), then `pnpm install`.
+- **Turborepo**: the rendered `check` runs `turbo run //#lint typecheck test`. When the repository's gate uses turbo, install the rendered `turbo` range at the root and merge the rendered `turbo.json` into the repository's own (keep its tasks; the root `lint` task must be registered as `//#lint`). A single-package repository can keep a gate without turbo, such as `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm standard`.
 - **Switching tools** (ESLint to oxlint, Prettier to oxfmt): port the repository's custom rules first (oxlint JS plugins load ESLint-style rules through `jsPlugins`), make the formatter switch its own commit, add that commit to `.git-blame-ignore-revs`, and remove the old tool's config and packages in the same change.
 - **A difference that must stay**: do not force it. Record it with `/standard:override`, which needs a reason the person agrees with. Typical: a flag whose fix is a separate project, such as `exactOptionalPropertyTypes` in a large codebase, with a `review` date.
 - **Vendored sources** (`source.*`, the `effect` profile's `source.effect`): the upstream repository as a squashed `git subtree` at the tag of the version the repository installs. The drift line names the tag and the prefix; when it cannot name the version (a range with no lockfile and no install), run `pnpm install` first and check again. With a clean tree, as its own commit:
@@ -72,7 +73,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs lock --standard ${CLAUDE_PLUGIN_
 node .claude/standard.mjs check
 ```
 
-`lock` writes `.claude/standard.lock.json` (the resolved standard), copies the checker to `.claude/standard.mjs` and records the version. Then add the offline check to the gate, so a hand edit that breaks the standard fails like a test: a `standard` script (`node .claude/standard.mjs check`) that the gate runs.
+`lock` writes `.claude/standard.lock.json` (the resolved standard), copies the checker to `.claude/standard.mjs` and records the version. Then add the offline check to the gate, so a hand edit that breaks the standard fails like a test: a `standard` script (`node .claude/standard.mjs check`, rendered with the other scripts) that the gate runs.
 
 Run the gate. It must pass. A failure the new config surfaces (a new lint finding, a new Effect diagnostic) is fixed in the code when the fix is small and clear; otherwise it becomes an override with its reason, and the description says so.
 
