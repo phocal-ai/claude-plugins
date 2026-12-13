@@ -3,7 +3,7 @@
 Every change to the standard, newest first. `/standard:apply` reads the entries between a repository's applied version and the newest, and follows their migration notes. The version in `standard/standard.json` and `.claude-plugin/plugin.json` move together.
 
 - **Major**: a requirement that existing conforming code may fail (a new strict flag, a rule at error, a formatter option).
-- **Minor**: a new profile, a raised tool minimum, a new rule at warn.
+- **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
 ## 2.3.0 (2026-12-13)
@@ -12,7 +12,7 @@ The standard seeds the rules Claude's review and pull-request tools read, so eve
 
 - New seeded files, in `standard/templates/`: `REVIEW.md` (what counts as Important, what to always check, what to skip, a cap on nits, file and line for every claim) and `.claude/skills/steward/SKILL.md` (house rules for `/ship`, `/steward` and PR Steward: run the gate before pushing, pnpm only, never touch `repos/**` or loosen the standard, no sleeps or retries for flaky tests, stop after three pushes on one issue). `/standard:new` writes both, and `/standard:apply` adds them or the rules a repository's own copies lack. The repository owns them, so they are never drift.
 - `/standard:review` reads `REVIEW.md` from the integration branch, never from the change, so a change cannot rewrite the rules that judge it.
-- Migration: run `/standard:apply` to seed both files, then commit them yourself (`/ship` does not commit rule files).
+- Migration: run `/standard:apply` to seed both files, then commit them yourself (`/ship` does not commit rule files). Code Review honours `REVIEW.md`'s skips and nit cap only when the default branch is protected, so ask a repository admin to protect it.
 
 ## 2.2.2 (2026-12-13)
 
