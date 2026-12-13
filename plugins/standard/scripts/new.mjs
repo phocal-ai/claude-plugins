@@ -17,6 +17,9 @@ import { fileURLToPath } from "node:url"
 import { merge, render, resolveStandard } from "./standard.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
+
+/** Files the standard seeds into a repository, which it then owns: never drift. Paths under standard/templates. */
+export const TEMPLATES = { "REVIEW.md": "REVIEW.md", "steward/SKILL.md": ".claude/skills/steward/SKILL.md" }
 const PLUGIN = join(here, "..")
 const STARTERS = join(PLUGIN, "scaffold")
 /** The scope the starter sources use for their own packages; replaced by the repository's name. */
@@ -220,6 +223,10 @@ export const scaffold = ({
   writeFileSync(join(dir, ".github/workflows/ci.yml"), ci)
   mkdirSync(join(dir, ".claude"), { recursive: true })
   writeFileSync(join(dir, ".claude/settings.json"), json(files[".claude/settings.json"]))
+  for (const [from, to] of Object.entries(TEMPLATES)) {
+    mkdirSync(dirname(join(dir, to)), { recursive: true })
+    cpSync(join(standardDir, "templates", from), join(dir, to))
+  }
   writeFileSync(
     join(dir, ".claude/standard.json"),
     json({

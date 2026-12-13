@@ -15,7 +15,7 @@ Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-enginee
 
 ## Start a new repository
 
-`/standard:new` scaffolds a pnpm and Turborepo monorepo on Node 24 with the profiles you pick, already on the standard: config rendered from it, the plugin enabled in `.claude/settings.json`, the standard locked, a CI workflow, and starter packages (`packages/core`, `packages/ui`, `apps/web` as the profiles call for). It installs, vendors the Effect source for the `effect` profile and runs the gate, which passes. The scaffold is generated from the standard and from the same starter sources the fixtures run (`plugins/standard/scaffold/`), and `fixtures/scaffold` is a scaffold with every profile, so CI proves a fresh repository passes its gate on every change.
+`/standard:new` scaffolds a pnpm and Turborepo monorepo on Node 24 with the profiles you pick, already on the standard: config rendered from it, the plugin enabled in `.claude/settings.json`, the standard locked, a CI workflow, a `REVIEW.md` and a steward skill seeded from `plugins/standard/standard/templates/`, and starter packages (`packages/core`, `packages/ui`, `apps/web` as the profiles call for). It installs, vendors the Effect source for the `effect` profile and runs the gate, which passes. The scaffold is generated from the standard and from the same starter sources the fixtures run (`plugins/standard/scaffold/`), and `fixtures/scaffold` is a scaffold with every profile, so CI proves a fresh repository passes its gate on every change.
 
 ## Install in a repository
 
@@ -41,20 +41,20 @@ Then `/standard:apply`, and `/verify:create` once the app runs. A repository who
 
 ## What the plugin holds
 
-| Piece                  | What it does                                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                                 |
-| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`                                      |
-| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                      |
-| `/standard:override`   | Records a deliberate difference with its reason and review date                                                      |
-| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                        |
-| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                            |
-| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                      |
-| SessionStart hook      | In a cloud session without `node_modules`, runs `pnpm install --frozen-lockfile` so the other hooks and the gate run |
-| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                   |
-| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar    |
-| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs`     |
-| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`                   |
+| Piece                  | What it does                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `/standard:new`        | Scaffolds a new pnpm and Turborepo monorepo on the standard, with a gate that passes                                     |
+| `/standard:apply`      | Sets a repository up, or moves it to a newer standard, following `CHANGELOG.md`; seeds `REVIEW.md` and the steward skill |
+| `/standard:drift`      | Reports drift, stale overrides and a newer standard; in a scheduled run, opens the pull request                          |
+| `/standard:override`   | Records a deliberate difference with its reason and review date                                                          |
+| `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                            |
+| `typescript` skill     | Types as evidence and what the strict flags mean for code                                                                |
+| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                          |
+| SessionStart hook      | In a cloud session without `node_modules`, runs `pnpm install --frozen-lockfile` so the other hooks and the gate run     |
+| PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                       |
+| Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar        |
+| `scripts/standard.mjs` | `check`, `resolve`, `render`, `lock`; Node built-ins only, copied into each repository as `.claude/standard.mjs`         |
+| `scripts/new.mjs`      | Writes the scaffold `/standard:new` installs: the rendered config plus the starters in `scaffold/`                       |
 
 The hooks act only in a repository with `.claude/standard.json`, and only with that repository's installed tools. A fresh cloud VM has none, so the SessionStart hook installs them there; a local session without `node_modules` is told the hooks are idle.
 
@@ -73,7 +73,7 @@ The generated `verify` skill is committed with the repository, so it works witho
 
 ```json
 {
-  "standard": "2.2.2",
+  "standard": "2.3.0",
   "profiles": ["base", "effect", "node"],
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",

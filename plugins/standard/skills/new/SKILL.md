@@ -33,7 +33,7 @@ A core package always comes with `node`, and `next` always with `react`; the sca
 node ${CLAUDE_PLUGIN_ROOT}/scripts/new.mjs --dir <dir> --name <name> --profiles <profiles, comma-separated>
 ```
 
-It writes the root config rendered from the standard (`package.json` with turbo and the standard's tools, `pnpm-workspace.yaml`, `turbo.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.base.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.gitattributes`, `README.md`, a CI workflow that runs the gate), `.claude/settings.json` with the plugin enabled and the standard's permissions, `.claude/standard.json`, and the starter packages. It then locks the standard, so `.claude/standard.lock.json` and `.claude/standard.mjs` are in place. It installs nothing and runs no git.
+It writes the root config rendered from the standard (`package.json` with turbo and the standard's tools, `pnpm-workspace.yaml`, `turbo.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.base.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.gitattributes`, `README.md`, a CI workflow that runs the gate), `.claude/settings.json` with the plugin enabled and the standard's permissions, `.claude/standard.json`, the seeded `REVIEW.md` and `.claude/skills/steward/SKILL.md` (the review and pull-request house rules the repository then owns), and the starter packages. It then locks the standard, so `.claude/standard.lock.json` and `.claude/standard.mjs` are in place. It installs nothing and runs no git.
 
 ## 3. Install and commit
 

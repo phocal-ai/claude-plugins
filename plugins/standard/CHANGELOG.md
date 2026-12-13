@@ -6,6 +6,14 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.3.0 (2026-12-13)
+
+The standard seeds the rules Claude's review and pull-request tools read, so every repository starts with them.
+
+- New seeded files, in `standard/templates/`: `REVIEW.md` (what counts as Important, what to always check, what to skip, a cap on nits, file and line for every claim) and `.claude/skills/steward/SKILL.md` (house rules for `/ship`, `/steward` and PR Steward: run the gate before pushing, pnpm only, never touch `repos/**` or loosen the standard, no sleeps or retries for flaky tests, stop after three pushes on one issue). `/standard:new` writes both, and `/standard:apply` adds them or the rules a repository's own copies lack. The repository owns them, so they are never drift.
+- `/standard:review` reads `REVIEW.md` from the integration branch, never from the change, so a change cannot rewrite the rules that judge it.
+- Migration: run `/standard:apply` to seed both files, then commit them yourself (`/ship` does not commit rule files).
+
 ## 2.2.2 (2026-12-13)
 
 - Stop hook: the proof bar names a verification skill at `.claude/skills/verify/`, the name verify 2.0 generates, and still finds a `verify-<app>` from verify 1.x. A repository with both uses `verify`.
