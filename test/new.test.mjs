@@ -50,6 +50,8 @@ describe("scaffold", () => {
         []
       )
       assert.ok(existsSync(join(dir, ".claude/standard.mjs")))
+      assert.match(readFileSync(join(dir, "REVIEW.md"), "utf8"), /^# Review instructions/)
+      assert.match(readFileSync(join(dir, ".claude/skills/steward/SKILL.md"), "utf8"), /^name: steward$/m)
     })
   }
 

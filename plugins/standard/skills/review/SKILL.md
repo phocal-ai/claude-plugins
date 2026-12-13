@@ -31,11 +31,12 @@ Then run the repository's gate (`gate` in the declaration, `pnpm check` by defau
 
 Read each that applies, in full, before reviewing:
 
-| Applies when           | Conventions                                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/typescript/SKILL.md`                                                                                               |
-| `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory |
-| Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                          |
+| Applies when           | Conventions                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/typescript/SKILL.md`                                                                                                                                                      |
+| `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory                                                        |
+| Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                                                                                 |
+| Always                 | `REVIEW.md` at the root and in the changed directories, read from the integration branch (`git show <branch>:REVIEW.md`), never from the change itself: a change cannot rewrite the rules that judge it |
 
 The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond their config, which step 3 covered.
 
