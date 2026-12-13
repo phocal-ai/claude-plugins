@@ -18,7 +18,7 @@ esac
 
 ROOT=$(git -C "$(dirname "$FILE_PATH")" rev-parse --show-toplevel 2>/dev/null || true)
 [ -n "$ROOT" ] && [ -f "$ROOT/.claude/standard.json" ] || exit 0
-[ "$(jq -r '.hooks.formatOnEdit // true' "$ROOT/.claude/standard.json")" = "true" ] || exit 0
+[ "$(jq -r '.hooks.formatOnEdit != false' "$ROOT/.claude/standard.json")" = "true" ] || exit 0
 cd "$ROOT"
 
 if [ -x node_modules/.bin/oxfmt ]; then

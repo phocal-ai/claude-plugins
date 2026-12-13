@@ -1,0 +1,12 @@
+{
+  "name": "verify",
+  "version": "1.0.0",
+  "description": "Prove changes in the running app, not just the gate. /verify:create generates a repository's own verify-<app> skill (launch, health check, drive the app like a user, capture evidence, clean up) with a feature map, and runs it once end to end. /verify:maintain drives every mapped feature live and opens at most one PR that corrects the skill. Adapted from Lauren Tan's MIT-licensed pstack.",
+  "author": {
+    "name": "phocal-ai"
+  },
+  "homepage": "https://github.com/phocal-ai/claude-plugins",
+  "repository": "https://github.com/phocal-ai/claude-plugins",
+  "license": "MIT",
+  "keywords": ["verification", "e2e", "evidence", "playwright", "feature-map"]
+}

@@ -1,0 +1,58 @@
+---
+name: create
+description: Generate this repository's own verification skill, `.claude/skills/verify-<app>/`, that launches the app, checks it is healthy, drives it the way a user does, captures evidence and cleans up, with a feature map of what to drive; then run it once end to end. Any language, framework or surface (web, CLI, TUI, service, desktop). Use for "/verify:create", "make a verify skill for this repo", or when a repository has no scripted way to prove UI, CLI or service behavior.
+disable-model-invocation: true
+---
+
+# Create a verification skill
+
+Every serious repository needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a repository-local skill, `.claude/skills/verify-<app>/`, tailored to the repository and committed with it. You write it for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
+
+If `.claude/skills/verify-*/` already exists, stop and point at `/verify:maintain` instead of writing a second one.
+
+## 1. Interview the repository, not the person
+
+Answer these from the codebase, and ask the person only what you cannot observe:
+
+- **Surface:** what does a user actually touch? A web UI, a CLI or TUI, a desktop app, an API, a mobile app, a library? A repository can have several (in a monorepo, each `apps/*` may be one); pick the primary one and note the rest. One verify skill can cover several surfaces when they share a launch.
+- **Run:** how does the app start locally? Prefer the repository's own documented dev command (package scripts, turbo tasks, Makefile, README quickstart). Note ports, env vars, seed data and auth.
+- **Drive:** how can an agent interact with it programmatically? Existing harnesses first: Playwright or Cypress specs, expect scripts, PTY helpers, curl-able endpoints, a debug port. Only then pick a generic recipe: Playwright for web and Electron, a tmux session for a CLI or TUI, plain HTTP for services. The recipe must be a command any agent can run from a shell, in a cloud session or on a laptop; an interactive browser tool only one session has is not a harness.
+- **Observe:** what evidence can be captured? Screenshots, ARIA snapshots, terminal transcripts, response bodies, logs, exit codes, database state.
+- **Isolate:** can two instances run side by side (ports, data dirs, profiles)? If not, say so in the generated skill: refusing to double-drive a shared instance beats corrupting someone's session.
+
+If the checkout does not build or start as it is, fix that first (or report it precisely) before generating: a skill written against a broken base teaches wrong steps. When an irrelevant missing asset blocks startup (a static dir the API never serves, a sample config), the generated skill may create it, clearly marked as verification scaffolding, and remove it in cleanup.
+
+## 2. Generate the skill
+
+Write `.claude/skills/verify-<app>/SKILL.md` with YAML frontmatter (`name: verify-<app>` and a `description` that names the app, the surface, and when to reach for it, such as "prove a change works in the running app"; without frontmatter the skill never registers) and these sections, each grounded in what the interview actually found, with no placeholders left:
+
+- **Launch:** the exact command that starts the app for verification, and how to tell it is ready (a log line, a prompt, a health URL). Launch must reach a usable state from an empty data dir, including any migrations and seed data. Ready means usable, not just that a process answers: a database health check can pass while its init scripts are still running. Start long-lived processes in the background and record their PIDs where Cleanup finds them. For a short-lived CLI or TUI there is no server to keep alive: launch means build the binary (or install deps) once, then start each drive in its own isolated tmux session or PTY.
+- **Doctor:** one read-only check that answers "is this instance worth driving?": process up, right version or build, port owned by this run, auth valid. An agent runs it first, and again whenever anything looks off.
+- **Drive:** the harness recipe with real selectors and commands from this repository, not examples. Prefer stable handles (ARIA roles and accessible names, data attributes, prompt strings, route paths) over coordinates and tab order.
+- **Evidence:** what to capture for a proof and where it goes. Name one directory, such as `.verify/<run-id>/`, and add it to `.gitignore`. State the proof standards: exercise the real user path, not internal setters or test-only endpoints; capture the action and the resulting state, not just the final screen; verify side effects (files written, rows inserted, messages sent) alongside what is visible; mocks only where a production boundary already isolates the external system. When the safe path is a dry run or test mode, verify what it actually skips by observing (files, network, git refs) rather than trusting its name: some dry runs still touch the network or open a browser.
+- **Cleanup:** how to tear down what the run created. Never kill by process name; kill the PIDs you recorded. Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown, in the directory Evidence names.
+- **Helpers:** any script the skill ships lives in the skill's directory, is executable, and has its invocation shown in the skill body. A helper the reader has to reverse-engineer is not a helper. When drives repeat the same steps, prefer one small control script with subcommands (`launch`, `doctor`, `drive <feature>`, `cleanup`) over prose the agent retypes each run.
+
+In a repository on the phocal-ai standard (`.claude/standard.json`), helpers are `.mjs` or shell, and the skill's directory must pass the repository's gate like any other code.
+
+## 3. Seed the feature map
+
+Create `.claude/skills/verify-<app>/features/README.md` plus one file per user-facing feature you can identify (aim for the top three to five to start, from routes, commands, menus or docs). Follow the shape in [`references/feature-map-example/`](references/feature-map-example/): a README index (baseline preconditions, driving conventions, proof and skip reporting, the feature entry contract, the list of features) and one file per feature.
+
+Each feature file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. Its four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>` and `Gotchas`. If the seed data lacks a precondition a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`. Never weaken the journey to make it pass. The map is the repository's maintained verification source: a proof that drives one convenient entry point is incomplete when the map lists others.
+
+## 4. Prove the generated skill before handing it over
+
+Run its own instructions end to end once: launch, doctor, drive ONE mapped feature (one is enough; the map exists so later runs can cover the rest), capture evidence, clean up. After cleanup, confirm the evidence still exists at the named location: a cleanup that eats the proof fails this step. Confirm nothing the run started is still running (the recorded PIDs, the ports). Fix what fails, and run the generated cleanup after every failed iteration too, so broken attempts do not strand processes and ports.
+
+A generated skill that was never executed is a draft, not a deliverable. If you proved it in a stand-in for the real target (a cloud container in place of a laptop, a local stack in place of a remote one), list every setup step the stand-in did that the target will not. Those steps stay unverified until a run on the real target covers them.
+
+## 5. Hand it over
+
+Commit the skill on a branch and open a pull request, unless the person asked for something else. Report: the surface it drives, the feature you proved with the path to its evidence, the features the map lists, and any steps that stay unverified.
+
+Then point at `/verify:maintain` for keeping the map honest as the app changes. Suggest a cadence only if asked. From now on, "prove it in the app" is a step any agent can run in this repository: `/verify-<app>`, and `/standard:review` uses it when the repository is on the standard.
+
+---
+
+Adapted from `create-verification-skill` in [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, MIT License; see this plugin's `NOTICE`.
