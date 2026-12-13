@@ -2,9 +2,9 @@
 
 ## 2.1.0 (2026-12-13)
 
-- `/verify:create` records launch and drive time budgets in the generated skill's Launch section, from the slowest of its three proof runs.
-- `/verify:maintain` times every run against those budgets. More than twice a budget is a finding, either a harness step to fix or a slower app to report as a product gap. A budget only ever goes down: it is lowered when runs get faster and never raised to fit a slow run.
-- Migration: none required. `/verify:maintain` adds a `Budgets` line to a skill that has none, from that pass's timings.
+- `/verify:create` records time budgets from the slowest of its three proof runs: launch in the generated skill's Launch section, each drive at the top of its feature file, with the machine they were measured on.
+- `/verify:maintain` times runs against those budgets on the same kind of machine. A run over twice its budget is re-timed once, and if still over it is a finding: a harness step to fix, or a slower app reported as a product gap. A budget is lowered when the slowest run is under half of it, never raised to fit a slow run, and raised only for a deliberate change, with the reason in the PR.
+- Migration: none required. `/verify:maintain` adds missing budgets from that pass's timings.
 
 ## 2.0.0 (2026-12-13)
 
