@@ -14,6 +14,17 @@ Wrong results, lost or leaked data, a broken user flow, a change that cannot be 
 - A bug fix comes with a test that fails without the fix.
 - A user-facing change shows evidence from a real run: the verify skill, the command and its output, or a screenshot.
 
+## Reliability checklist
+
+Check only the items whose trigger the diff matches, and name the items that matched. Each item says when it applies, what to check, and where it came from. `/standard:learn` adds items from incidents, reverts and repeated review comments, and removes items that stopped catching anything.
+
+- **When** a stored or wire type gains, renames or drops a field: **check** that data written before the change still decodes, with an optional field or a default. (Seeded from the standard.)
+- **When** a migration is added: **check** that it can run twice safely and that the pull request says how to roll it back. (Seeded from the standard.)
+- **When** a retry is added or changed: **check** that it is capped and jittered, retries only transient failures, and is not doubled at another layer for the same call. (Seeded from the standard.)
+- **When** code acquires a socket, file, handle or subscription: **check** that every exit path releases it, interruption included. (Seeded from the standard.)
+- **When** a config or environment key is added: **check** that it is decoded at startup, with a default or a clear failure, and documented where the other keys are. (Seeded from the standard.)
+- **When** a CI workflow, `REVIEW.md`, `CLAUDE.md` or anything under `.claude/` changes: **check** that a person reviews it, since it changes the rules that judge other changes. (Seeded from the standard.)
+
 ## Skip
 
 - What the gate already enforces (format, lint, types, the standard's drift check): CI reports it.
@@ -28,4 +39,4 @@ Wrong results, lost or leaked data, a broken user flow, a change that cannot be 
 
 ## Rules this repository learned
 
-Add a rule here only when the same problem showed up on at least two pull requests and a diff can show it. A person approves the pull request that adds the rule. Delete a rule once it stops catching anything.
+Add a rule here only when the same problem showed up on at least two pull requests and a diff can show it. A person approves the pull request that adds the rule. Delete a rule once it stops catching anything. `/standard:learn` proposes both.
