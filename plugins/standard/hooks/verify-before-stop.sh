@@ -6,9 +6,8 @@
 #
 # When the gate passes and the repository has a verification skill (.claude/skills/verify/ from /verify:create,
 # or .claude/skills/verify-*/ from verify 1.x), block once more with the proof bar: a passing gate is not proof the
-# change works. Asked once
-# per state of the working tree, so a later turn that changes nothing is not asked again. Turned off with
-# `"hooks": { "proofOnStop": false }`.
+# change works. Asked once per state of the working tree, so a later turn that changes nothing is not asked again.
+# Turned off with `"hooks": { "proofOnStop": false }`.
 set -euo pipefail
 INPUT=$(cat)
 

@@ -75,6 +75,15 @@ describe("Stop hook", () => {
     rmSync(dir, { recursive: true })
   })
 
+  it("prefers verify when a verify 1.x skill is also present", () => {
+    const dir = repo({ gate: "true" })
+    mkdirSync(join(dir, ".claude/skills/verify-app"), { recursive: true })
+    writeFileSync(join(dir, ".claude/skills/verify-app/SKILL.md"), "---\nname: verify-app\n---\n")
+    writeFileSync(join(dir, "a.ts"), "1\n")
+    assert.match(stop(dir).reason, /\/verify \(/)
+    rmSync(dir, { recursive: true })
+  })
+
   it("does not ask for the proof bar without a verify skill, or with proofOnStop off", () => {
     for (const [declaration, options] of [
       [{ gate: "true" }, { verifySkill: false }],
