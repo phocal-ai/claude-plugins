@@ -8,6 +8,9 @@
 # or .claude/skills/verify-*/ from verify 1.x), block once more with the proof bar: a passing gate is not proof the
 # change works. Asked once per state of the working tree, so a later turn that changes nothing is not asked again.
 # Turned off with `"hooks": { "proofOnStop": false }`.
+#
+# Each check can also be set to "observe" (log what it would have blocked, block nothing), and an opt-in third check,
+# `stampCommits`, asks unpushed commits for a `Verified-by:` trailer.
 set -euo pipefail
 INPUT=$(cat)
 
@@ -16,9 +19,47 @@ INPUT=$(cat)
 
 cd "$(jq -r '.cwd' <<<"$INPUT")"
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null || true)
-[ -n "$ROOT" ] && [ -f "$ROOT/.claude/standard.json" ] && [ -d "$ROOT/node_modules" ] || exit 0
+[ -n "$ROOT" ] && [ -f "$ROOT/.claude/standard.json" ] || exit 0
 cd "$ROOT"
-[ "$(jq -r '.hooks.checkOnStop != false' .claude/standard.json)" = "true" ] || exit 0
+
+# Each of the two checks is on ("enforce", the default, or true), "observe" or off (false). Observe logs what it
+# would have blocked to standard-hooks.log in the git dir and lets the stop through, so a repository can review
+# false positives before it enforces.
+mode() {
+  jq -r --arg key "$1" '.hooks[$key] | if . == false then "off" elif . == "observe" then "observe" else "enforce" end' \
+    .claude/standard.json
+}
+log() {
+  jq -cn --arg hook "$1" --arg detail "$2" '{ time: (now | todate), hook: $hook, would: "block", detail: $detail }' \
+    >>"$(git rev-parse --git-dir)/standard-hooks.log"
+}
+# Commit stamps, off unless `"stampCommits"` is "observe" or "enforce": each commit Claude made that is not on a
+# remote yet says how it was verified, in a `Verified-by:` trailer (`/verify` with its evidence path, the commands
+# that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. Asked once per HEAD.
+STAMP_MODE=$(jq -r '.hooks.stampCommits // false | if . == "observe" or . == "enforce" then . else "off" end' .claude/standard.json)
+if [ "$STAMP_MODE" != "off" ] && git rev-parse -q --verify HEAD >/dev/null; then
+  UNSTAMPED=$(git rev-list --max-count=20 HEAD --not --remotes 2>/dev/null | while read -r commit; do
+    git log -1 --format=%B "$commit" | grep -q 'Verified-by:' || git log -1 --format='%h %s' "$commit"
+  done)
+  STAMPED_AT="$(git rev-parse --git-dir)/standard-stamp-head"
+  HEAD_NOW=$(git rev-parse HEAD)
+  if [ -n "$UNSTAMPED" ] && [ "$(cat "$STAMPED_AT" 2>/dev/null || true)" != "$HEAD_NOW" ]; then
+    printf '%s\n' "$HEAD_NOW" >"$STAMPED_AT"
+    if [ "$STAMP_MODE" = "observe" ]; then
+      log stampCommits "unpushed commits without Verified-by: $(tr '\n' ';' <<<"$UNSTAMPED")"
+    else
+      jq -n --arg reason "These commits are not pushed yet and do not say how they were verified:
+$UNSTAMPED
+
+Add a Verified-by: trailer to each (git commit --amend for the last one, git rebase for older ones): /verify with its evidence path, the commands or tests that ran, or none with the reason. Then finish." '{ decision: "block", reason: $reason }'
+      exit 0
+    fi
+  fi
+fi
+
+[ -d node_modules ] || exit 0
+CHECK_MODE=$(mode checkOnStop)
+[ "$CHECK_MODE" = "off" ] && exit 0
 
 if [ -z "$(git status --porcelain --untracked-files=normal)" ]; then
   exit 0
@@ -49,6 +90,10 @@ EOF
 
 GATE=$(jq -r '.gate // "pnpm check"' .claude/standard.json)
 if ! CHECK_OUTPUT=$(bash -c "$GATE" 2>&1); then
+  if [ "$CHECK_MODE" = "observe" ]; then
+    log checkOnStop "$GATE failed: $(tail -n 5 <<<"$CHECK_OUTPUT")"
+    exit 0
+  fi
   jq -n --arg reason "$GATE failed. Fix it before finishing, or say why it cannot pass. Once it passes, meet the proof bar.
 
 $(proof_bar)
@@ -58,7 +103,8 @@ $(tail -n 60 <<<"$CHECK_OUTPUT")" '{ decision: "block", reason: $reason }'
 fi
 
 [ -n "$VERIFY_NAME" ] || exit 0
-[ "$(jq -r '.hooks.proofOnStop != false' .claude/standard.json)" = "true" ] || exit 0
+PROOF_MODE=$(mode proofOnStop)
+[ "$PROOF_MODE" = "off" ] && exit 0
 
 # Ask once per tree state: the diff against HEAD plus each untracked path with its content (a symlink by its
 # target; a directory, such as a nested repository, by its name only), hashed. Kept in the git dir, so it never
@@ -73,6 +119,11 @@ STATE=$({
 SEEN="$(git rev-parse --git-dir)/standard-proof-bar"
 [ "$(cat "$SEEN" 2>/dev/null || true)" = "$STATE" ] && exit 0
 printf '%s\n' "$STATE" >"$SEEN"
+
+if [ "$PROOF_MODE" = "observe" ]; then
+  log proofOnStop "$GATE passed; would ask for the proof bar with /$VERIFY_NAME"
+  exit 0
+fi
 
 jq -n --arg reason "$GATE passed. $(proof_bar)
 If this turn already proved it, or changed nothing a user can see (docs, config, tests only), say so in one line and stop." \

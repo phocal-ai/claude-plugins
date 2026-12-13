@@ -2,7 +2,7 @@
 // blocks, when it stays quiet, and that odd untracked entries never crash it.
 
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { describe, it } from "node:test"
@@ -43,6 +43,13 @@ const stop = (dir, { active = false, env = {} } = {}) => {
   assert.equal(result.status, 0, result.stderr)
   if (result.stdout.trim() === "") return { decision: "", reason: "" }
   return JSON.parse(result.stdout)
+}
+
+/** Commits a change with the given message. */
+const commit = (dir, message) => {
+  writeFileSync(join(dir, "b.ts"), `${message}\n`)
+  execFileSync("git", ["add", "-A"], { cwd: dir })
+  execFileSync("git", ["commit", "-qm", message], { cwd: dir })
 }
 
 describe("Stop hook", () => {
@@ -109,6 +116,44 @@ describe("Stop hook", () => {
     writeFileSync(join(off, "a.ts"), "1\n")
     assert.equal(stop(off).decision, "")
     rmSync(off, { recursive: true })
+  })
+
+  it("logs instead of blocking in observe mode", () => {
+    const failing = repo({ gate: "echo boom; false", hooks: { checkOnStop: "observe" } })
+    writeFileSync(join(failing, "a.ts"), "1\n")
+    assert.equal(stop(failing).decision, "")
+    assert.match(readFileSync(join(failing, ".git/standard-hooks.log"), "utf8"), /"hook":"checkOnStop".*boom/)
+    rmSync(failing, { recursive: true })
+
+    const proof = repo({ gate: "true", hooks: { proofOnStop: "observe" } })
+    writeFileSync(join(proof, "a.ts"), "1\n")
+    assert.equal(stop(proof).decision, "")
+    assert.match(readFileSync(join(proof, ".git/standard-hooks.log"), "utf8"), /"hook":"proofOnStop"/)
+    rmSync(proof, { recursive: true })
+  })
+
+  it("asks unpushed commits for a Verified-by trailer only when stampCommits is on", () => {
+    const off = repo({ gate: "true" })
+    commit(off, "change")
+    assert.equal(stop(off).decision, "")
+    rmSync(off, { recursive: true })
+
+    const enforce = repo({ gate: "true", hooks: { stampCommits: "enforce" } })
+    commit(enforce, "unstamped change")
+    const first = stop(enforce)
+    assert.equal(first.decision, "block")
+    assert.match(first.reason, /unstamped change/)
+    assert.match(first.reason, /init/, "the initial commit is not on a remote either")
+    assert.equal(stop(enforce).decision, "", "the same HEAD is not asked again")
+    commit(enforce, "stamped change\n\nVerified-by: pnpm check")
+    assert.doesNotMatch(stop(enforce).reason, /^\S+ stamped change$/m, "a stamped commit is not listed")
+    rmSync(enforce, { recursive: true })
+
+    const observe = repo({ gate: "true", hooks: { stampCommits: "observe" } })
+    commit(observe, "unstamped change")
+    assert.equal(stop(observe).decision, "")
+    assert.match(readFileSync(join(observe, ".git/standard-hooks.log"), "utf8"), /"hook":"stampCommits"/)
+    rmSync(observe, { recursive: true })
   })
 
   it("hashes untracked symlinks, broken links and nested repositories without crashing", () => {

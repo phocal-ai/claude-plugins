@@ -6,6 +6,14 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.4.1 (2026-12-13)
+
+New gates start in observe mode, and commits can say how they were verified.
+
+- Stop hook: `checkOnStop` and `proofOnStop` take `"observe"` besides `true` and `false`. Observe logs what the hook would have blocked to `standard-hooks.log` in the git dir, one JSON line each, and blocks nothing.
+- Stop hook: new opt-in check `stampCommits` (`"observe"` or `"enforce"`, off by default). At the end of a turn, it lists unpushed commits (up to 20) whose message has no `Verified-by:` trailer, and in enforce mode asks Claude to add one: `/verify` with its evidence path, the commands that ran, or `none` with the reason. It asks once per HEAD. It runs at Stop, not before each commit, because a PreToolUse hook on shell commands keeps `/ship` from watching a pull request.
+- Migration: none required. To adopt `stampCommits`, set it to `"observe"` first and read the log.
+
 ## 2.4.0 (2026-12-13)
 
 Review rules now come from what went wrong, and each review checks only the ones a change triggers.
