@@ -10,7 +10,7 @@ If `.claude/standard.json` is missing, the repository has not adopted the standa
 
 ## 1. Gather the evidence
 
-Read the last 90 days, whenever this runs, so a problem that recurs across weekly runs still reaches the bar below. Read the last `standard: learn` pull request too, merged or closed, so you don't propose again what a person already accepted or turned down.
+Read the last 90 days, whenever this runs, so a problem that recurs across weekly runs still reaches the bar below. Read every `standard: learn` pull request from those 90 days too, merged or closed, so you don't propose again what a person already accepted or turned down.
 
 - Review comments on merged pull requests, from people and from review bots, with the reply or fix each got. Use `gh api` with `repos/{owner}/{repo}/pulls/{n}/comments` and `repos/{owner}/{repo}/pulls/{n}/reviews` for review threads, and `repos/{owner}/{repo}/issues/{n}/comments` for top-level comments, where many bots post. Page with `per_page=100&page=N`.
 - Reverts (`git log --grep '^Revert'`) and fix-forwards: commits whose message or pull request says they fix a regression from an earlier change. Trace each to the change that caused it.
@@ -35,7 +35,7 @@ A candidate that fails either check is dropped. Say which, and why, in the pull 
 
 ## 3. Prune
 
-For each item in the `Reliability checklist` and in `Rules this repository learned` that has been in `REVIEW.md` for at least 90 days (`git log -L` or `git blame` on its line), check whether its trigger matched any change in the window and whether it caught anything. Propose deleting an item that matched nothing, or that only ever produced findings people dismissed. Never prune an item whose source is an incident without saying so plainly. Items marked "(Seeded from the standard.)" are not this repository's to delete here, since `/standard:apply` would add them back: list the ones that matched nothing in the pull request description, so a person can record an override or raise it with the standard. A person decides.
+For each item in the `Reliability checklist` and in `Rules this repository learned` that has been in `REVIEW.md` for at least 90 days (`git log -L` or `git blame` on its line), check whether its trigger matched any change in the window and whether it caught anything. Propose deleting an item that matched nothing, or that only ever produced findings people dismissed. Never prune an item whose source is an incident without saying so plainly. Items marked "(Seeded from the standard.)" are not this repository's to delete here, since `/standard:apply` would add them back: list the ones that matched nothing in the pull request description, so a person can raise it with the standard. A person decides.
 
 ## 4. Open one pull request
 

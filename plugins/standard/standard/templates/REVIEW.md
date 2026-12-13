@@ -16,7 +16,7 @@ Wrong results, lost or leaked data, a broken user flow, a change that cannot be 
 
 ## Reliability checklist
 
-Check only the items whose trigger the diff matches, and name the items that matched. Each item says when it applies, what to check, and where it came from. `/standard:learn` adds items from incidents, reverts and repeated review comments, and removes items that stopped catching anything.
+Check only the items whose trigger the diff matches, and name the items that matched. Each item says when it applies, what to check, and where it came from. `/standard:learn` adds items from incidents, reverts and repeated review comments, and proposes removing items this repository added that stopped catching anything.
 
 - **When** a stored or wire type gains, renames or drops a field: **check** that data written before the change still decodes, with an optional field or a default. (Seeded from the standard.)
 - **When** a migration is added: **check** that it can run twice safely and that the pull request says how to roll it back. (Seeded from the standard.)
