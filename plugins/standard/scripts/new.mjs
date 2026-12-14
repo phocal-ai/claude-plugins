@@ -20,6 +20,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 
 /** Files the standard seeds into a repository, which it then owns: never drift. Paths under standard/templates. */
 export const TEMPLATES = { "REVIEW.md": "REVIEW.md", "steward/SKILL.md": ".claude/skills/steward/SKILL.md" }
+/** Seeded as well when the repository has a UI (the `react` profile): the design rules and the line that points agents at them. */
+export const UI_TEMPLATES = { "DESIGN.md": "DESIGN.md", "CLAUDE.md": "CLAUDE.md" }
 const PLUGIN = join(here, "..")
 const STARTERS = join(PLUGIN, "scaffold")
 /** The scope the starter sources use for their own packages; replaced by the repository's name. */
@@ -226,7 +228,8 @@ export const scaffold = ({
   mkdirSync(join(dir, ".claude"), { recursive: true })
   writeFileSync(join(dir, ".claude/settings.json"), json(files[".claude/settings.json"]))
   if (files[".mcp.json"] !== undefined) writeFileSync(join(dir, ".mcp.json"), json(files[".mcp.json"]))
-  for (const [from, to] of Object.entries(TEMPLATES)) {
+  const templates = { ...TEMPLATES, ...(profiles.includes("react") ? UI_TEMPLATES : {}) }
+  for (const [from, to] of Object.entries(templates)) {
     mkdirSync(dirname(join(dir, to)), { recursive: true })
     cpSync(join(standardDir, "templates", from), join(dir, to))
   }

@@ -52,6 +52,12 @@ describe("scaffold", () => {
       assert.ok(existsSync(join(dir, ".claude/standard.mjs")))
       assert.match(readFileSync(join(dir, "REVIEW.md"), "utf8"), /^# Review instructions/)
       assert.match(readFileSync(join(dir, ".claude/skills/steward/SKILL.md"), "utf8"), /^name: steward$/m)
+      // A repository with a UI also gets the design rules, and the line that points agents at them.
+      assert.equal(existsSync(join(dir, "DESIGN.md")), used.includes("react"))
+      assert.equal(
+        existsSync(join(dir, "CLAUDE.md")) && readFileSync(join(dir, "CLAUDE.md"), "utf8").includes("read DESIGN.md"),
+        used.includes("react")
+      )
     })
   }
 
