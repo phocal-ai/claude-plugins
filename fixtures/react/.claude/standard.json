@@ -3,5 +3,5 @@
   "gate": "pnpm check",
   "overrides": [],
   "additions": [],
-  "standard": "2.9.0"
+  "standard": "2.10.0"
 }

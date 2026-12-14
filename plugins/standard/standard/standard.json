@@ -1,29 +1,55 @@
 {
   "$comment": "The base of the phocal-ai engineering standard. Profiles in profiles/ add to it. Keys under `check` are what the drift check compares; keys under `render` only seed new config files (and the tools those files run, such as turbo for the rendered `check`) and are never drift. Change it only with a CHANGELOG.md entry and a version bump.",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "check": {
     "runtime": {
       "node": "24",
       "packageManager": "pnpm"
     },
-    "files": [".editorconfig", ".nvmrc"],
+    "files": [
+      ".editorconfig",
+      ".nvmrc"
+    ],
     "devDependencies": {
-      "oxlint": "^1.96.0",
+      "oxlint": "^1.98.0",
       "oxlint-tsgolint": "^7.0.2009",
-      "oxfmt": "^0.75.0",
+      "oxfmt": "^0.83.0",
       "typescript": "^7.0.2",
       "vitest": "^5.1.2"
     },
     "scripts": {
-      "lint": ["oxlint", "--type-aware", "--deny-warnings"],
-      "format": ["oxfmt", "--write"],
-      "format:check": ["oxfmt", "--check"],
+      "lint": [
+        "oxlint",
+        "--type-aware",
+        "--deny-warnings"
+      ],
+      "format": [
+        "oxfmt",
+        "--write"
+      ],
+      "format:check": [
+        "oxfmt",
+        "--check"
+      ],
       "typecheck": [],
       "test": [],
-      "check": ["format:check", "lint", "typecheck", "test"]
+      "check": [
+        "format:check",
+        "lint",
+        "typecheck",
+        "test"
+      ]
     },
     "oxlint": {
-      "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "vitest", "node"],
+      "plugins": [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "vitest",
+        "node"
+      ],
       "categories": {
         "correctness": "error",
         "suspicious": "error",
@@ -39,7 +65,14 @@
         "typescript/consistent-type-imports": "error",
         "typescript/switch-exhaustiveness-check": "error",
         "eslint/no-console": "error",
-        "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+        "import/no-unassigned-import": [
+          "error",
+          {
+            "allow": [
+              "**/*.css"
+            ]
+          }
+        ]
       }
     },
     "oxfmt": {
@@ -66,8 +99,12 @@
         "$comment": "The repository's .claude/settings.json adds this marketplace and enables these plugins. A marketplace entry for the same repository under another name, and plugins enabled from a retired name, are drift.",
         "name": "phocal-engineering",
         "repo": "phocal-ai/claude-plugins",
-        "plugins": ["standard"],
-        "retired": ["phocal"]
+        "plugins": [
+          "standard"
+        ],
+        "retired": [
+          "phocal"
+        ]
       },
       "deny": [
         "Bash(npm install:*)",
@@ -107,11 +144,22 @@
     },
     "turbo": {
       "$schema": "https://turborepo.com/schema.json",
-      "globalDependencies": ["tsconfig.base.json"],
+      "globalDependencies": [
+        "tsconfig.base.json"
+      ],
       "tasks": {
-        "//#lint": { "cache": false },
-        "typecheck": { "dependsOn": ["^typecheck"], "outputs": [] },
-        "test": { "outputs": [] }
+        "//#lint": {
+          "cache": false
+        },
+        "typecheck": {
+          "dependsOn": [
+            "^typecheck"
+          ],
+          "outputs": []
+        },
+        "test": {
+          "outputs": []
+        }
       }
     },
     "oxlint": {
@@ -121,8 +169,14 @@
       },
       "overrides": [
         {
-          "files": ["**/test/**", "scripts/**", "tools/**"],
-          "rules": { "eslint/no-console": "off" }
+          "files": [
+            "**/test/**",
+            "scripts/**",
+            "tools/**"
+          ],
+          "rules": {
+            "eslint/no-console": "off"
+          }
         }
       ]
     },
@@ -132,7 +186,9 @@
     "tsconfig": {
       "compilerOptions": {
         "target": "ES2023",
-        "lib": ["ES2023"],
+        "lib": [
+          "ES2023"
+        ],
         "noEmit": true
       }
     },

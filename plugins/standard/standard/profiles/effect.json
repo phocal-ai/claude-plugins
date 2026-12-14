@@ -2,17 +2,21 @@
   "$comment": "Effect 4 codebases: the Effect language service at error through @effect/tsgo, the lint options @effect/vitest and tagged errors need, and the Effect source vendored at repos/effect at the installed version, so Claude reads the real v4 code. Conventions the compiler cannot check are in the effect and typescript skills.",
   "check": {
     "devDependencies": {
-      "@effect/tsgo": "~0.76.0"
+      "@effect/tsgo": "~0.78.0"
     },
     "scripts": {
-      "prepare": ["effect-tsgo patch"]
+      "prepare": [
+        "effect-tsgo patch"
+      ]
     },
     "oxlint": {
       "rules": {
         "eslint/no-underscore-dangle": [
           "error",
           {
-            "allow": ["_tag"]
+            "allow": [
+              "_tag"
+            ]
           }
         ],
         "vitest/no-standalone-expect": [
@@ -74,10 +78,14 @@
       "experimentalApiUsage": "off"
     },
     "oxlint": {
-      "ignorePatterns": ["repos/**"]
+      "ignorePatterns": [
+        "repos/**"
+      ]
     },
     "oxfmt": {
-      "ignorePatterns": ["repos/**"]
+      "ignorePatterns": [
+        "repos/**"
+      ]
     }
   }
 }
