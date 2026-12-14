@@ -360,6 +360,21 @@ describe("recommended setup", () => {
       ["recommended.ui.enabledPlugins.design@phocal-engineering"]
     )
     assert.equal(result.overridden.filter((f) => f.path.startsWith("recommended.vercel.")).length, 4)
+    assert.deepEqual(result.unused, [])
+    // render leaves an opted-out setup out
+    const settings = render(standard, recommendedFor(repo, standard, declaration))[".claude/settings.json"]
+    assert.equal(settings.enabledPlugins["vercel@phocal-engineering"], undefined)
+    assert.equal(settings.enabledPlugins["design@phocal-engineering"], true)
+  })
+
+  it("finds workspace files whatever form the repository path takes, and ignores a malformed opt-in", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    writeFileSync(join(repo, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n")
+    mkdirSync(join(repo, "apps/web"), { recursive: true })
+    writeFileSync(join(repo, "apps/web/package.json"), "{}")
+    writeFileSync(join(repo, "apps/web/vercel.json"), "{}")
+    assert.equal(recommendedFor(`${repo}/`, standard, {}).length, 1)
+    assert.deepEqual(recommendedFor(join(repo, "apps"), standard, { recommended: "vercel-x" }), [])
   })
 
   it("matches a dependency signal and expects its MCP servers in .mcp.json", () => {

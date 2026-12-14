@@ -183,7 +183,7 @@ export const scaffold = ({
   const profiles = scaffoldProfiles(requested)
   const standard = resolveStandard(standardDir, profiles)
   // The recommended setup for what the scaffold is: its profiles are the only signal before any file exists.
-  const recommended = recommendedFor(dir, standard, { profiles })
+  const recommended = recommendedFor(dir, standard, { profiles, overrides })
   const files = render(standard, recommended)
   const scope = `@${name}`
   const starters = startersFor(profiles)
@@ -247,7 +247,7 @@ export const scaffold = ({
   execFileSync(process.execPath, [join(here, "standard.mjs"), "lock", "--repo", dir, "--standard", standardDir], {
     stdio: "ignore"
   })
-  return { profiles, packages, recommended: recommended.map((setup) => setup.name) }
+  return { profiles, packages, recommended: recommended.filter((setup) => !setup.optedOut).map((setup) => setup.name) }
 }
 
 // ----------------------------------------------------------------------------------------------- CLI

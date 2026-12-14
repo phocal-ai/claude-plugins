@@ -22,7 +22,7 @@
 
 import { execFileSync } from "node:child_process"
 import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { argv, exit, stdout } from "node:process"
 import { fileURLToPath } from "node:url"
 
@@ -288,12 +288,12 @@ const workspaceManifests = (repo) => {
 /**
  * The recommended setups that apply to the repository, each with the signals that matched: a file at the root or
  * in a workspace package, a declared profile, a dependency any manifest declares, or the setup's name listed under
- * `recommended` in the declaration.
+ * `recommended` in the declaration. `optedOut` is set when an override covers `recommended.<name>`.
  */
 export const recommendedFor = (repo, standard, declaration) => {
   const setups = standard.recommended?.setups ?? {}
   const profiles = declaration.profiles ?? standard.profiles ?? []
-  const dirs = [".", ...workspaceDirs(repo).map((dir) => relativeTo(repo, dir))]
+  const dirs = [".", ...workspaceDirs(repo).map((dir) => relative(repo, dir))]
   const manifests = [join(repo, files(declaration).packageJson), ...workspaceManifests(repo)]
     .map(readJsonIfExists)
     .filter(Boolean)
@@ -301,7 +301,7 @@ export const recommendedFor = (repo, standard, declaration) => {
     manifests.some((m) =>
       [m.dependencies, m.devDependencies, m.optionalDependencies, m.peerDependencies].some((d) => d?.[name])
     )
-  const chosen = declaration.recommended ?? []
+  const chosen = Array.isArray(declaration.recommended) ? declaration.recommended : []
   const out = []
   for (const [name, setup] of Object.entries(setups)) {
     if (name.startsWith("$")) continue
@@ -314,12 +314,15 @@ export const recommendedFor = (repo, standard, declaration) => {
       ...(when.profiles ?? []).filter((p) => profiles.includes(p)).map((p) => `profile ${p}`),
       ...(when.dependencies ?? []).filter(depends).map((d) => `dependency ${d}`)
     ]
-    if (signals.length) out.push({ name, setup, signals })
+    // An override on the setup opts the repository out: render leaves it out, and the check still reports what is
+    // missing so the override counts as used.
+    const optedOut = (declaration.overrides ?? []).some(
+      (o) => typeof o.path === "string" && covers(o, `recommended.${name}`)
+    )
+    if (signals.length) out.push({ name, setup, signals, optedOut })
   }
   return out
 }
-
-const relativeTo = (repo, dir) => (dir.startsWith(`${repo}/`) ? dir.slice(repo.length + 1) : dir)
 
 const files = (declaration) => ({
   packageJson: "package.json",
@@ -668,7 +671,8 @@ export const render = (standard, recommended = []) => {
   const marketplaces = standard.recommended?.marketplaces ?? {}
   const env = {}
   const mcpServers = {}
-  for (const { setup } of recommended) {
+  for (const { setup, optedOut } of recommended) {
+    if (optedOut) continue
     for (const key of setup.plugins ?? []) {
       const source = key.slice(key.lastIndexOf("@") + 1)
       claudeSettings.extraKnownMarketplaces ??= {}
@@ -787,13 +791,13 @@ const main = () => {
       const standard = standardFor(opts, declaration)
       const applies = recommendedFor(opts.repo, standard, declaration)
       if (applies.length === 0) write("No recommended setup applies to this repository.")
-      for (const { name, setup, signals } of applies) {
+      for (const { name, setup, signals, optedOut } of applies) {
         const parts = [
           ...(setup.plugins ?? []).map((p) => `plugin ${p}`),
           ...Object.entries(setup.env ?? {}).map(([k, v]) => `env ${k}=${v}`),
           ...Object.keys(setup.mcpServers ?? {}).map((s) => `MCP ${s}`)
         ]
-        write(`${name}: ${parts.join(", ")} (${signals.join(", ")})`)
+        write(`${name}: ${parts.join(", ")} (${signals.join(", ")})${optedOut ? "; opted out by an override" : ""}`)
       }
       break
     }
