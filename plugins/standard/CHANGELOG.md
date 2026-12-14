@@ -6,6 +6,13 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.9.0 (2026-12-14)
+
+A seeded `DESIGN.md` for repositories with a UI.
+
+- `/standard:new` with the `react` profile also writes `DESIGN.md` from `standard/templates/` (the repository's design rules, empty sections for surfaces, color, typography, spacing and layout, motion, interaction and copy, and how to write a rule) and a `CLAUDE.md` with the line `Before building or changing UI, read DESIGN.md.`, so agents load it. The design plugin's `/design:learn-taste` (design 1.3.0) fills it from a person's corrections. Like `REVIEW.md`, the repository owns it and it is never drift.
+- Migration: run `/standard:apply`. A repository with the `react` profile and no `DESIGN.md` gets the seeded one, and its `CLAUDE.md` (or `AGENTS.md`) gets the pointer line if it lacks it. An existing `DESIGN.md` is kept as it is. Other repositories are unchanged.
+
 ## 2.8.0 (2026-12-14)
 
 UI SDK is the primitive layer for new UI, and the drift check lists Radix as information.

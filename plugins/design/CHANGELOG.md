@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0 (2026-12-14)
+
+Three more skills from Emil Kowalski's [skills](https://github.com/emilkowalski/skills) (MIT), at the same commit as `emil-design-eng` and `break-ui` ([`8660ace`](https://github.com/emilkowalski/skills/commit/8660acef2380863cd8a6f40febd208e4f396d0d2)). Each runs only when invoked, as upstream sets it (`disable-model-invocation`).
+
+- `prototype` (with `PICKER.md`): builds three to five genuinely different versions of one piece of UI behind a picker in an isolated route or a standalone HTML file, waits for the person to pick, then promotes the winner and deletes the prototype surface.
+- `review-animations` (with `STANDARDS.md`): a strict review of animation and motion code, a before and after table with `file:line`, then an Approve or Block verdict.
+- `learn-taste`: turns a session's design corrections into rules with their why in `DESIGN.md`, a project skill or a lint check. It proposes, then writes only what the person approves. The standard (2.9.0) seeds `DESIGN.md` in repositories with the `react` profile.
+
+Changes from upstream:
+
+- `prototype`, `review-animations` and `learn-taste`: each description adds when to use the skill, so the shipped-skills check in CI passes. Each `SKILL.md` carries the "modified" comment below its frontmatter.
+- `review-animations`: the pointers to `../choreograph/SKILL.md` (in `SKILL.md` and `STANDARDS.md`) name the `choreograph` skill in `emilkowalski/skills` instead, since this plugin does not bundle it.
+- `prototype`: says that `improve-animations` and `pick-ui-library` are in Emil's full plugin, and that phocal-ai repositories start new UI on UI SDK unless they already have a primitive library.
+- `learn-taste`: in Phase 4, notes the `DESIGN.md` the standard seeds and keeps review rules in `REVIEW.md`, which `/standard:learn` maintains.
+- `break-ui`: now that `prototype` and `review-animations` are bundled, the 1.0.0 change that pointed them at upstream is dropped, and the skill is as upstream wrote it (no "modified" comment).
+
 ## 1.2.0 (2026-12-14)
 
 UI SDK becomes the default primitive layer for new UI, and Radix projects get a way to Base UI.

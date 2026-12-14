@@ -1,4 +1,4 @@
-This plugin bundles six skills from other authors, each used under its own license. Changes from the originals
+This plugin bundles nine skills from other authors, each used under its own license. Changes from the originals
 are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
 
 skills/frontend-design
@@ -7,9 +7,10 @@ skills/frontend-design
   Licensed under the Apache License, Version 2.0. The full license is in skills/frontend-design/LICENSE.txt.
   Copyright Anthropic, PBC.
 
-skills/emil-design-eng, skills/break-ui
+skills/emil-design-eng, skills/break-ui, skills/prototype, skills/review-animations, skills/learn-taste
   From Emil Kowalski's skills repository, https://github.com/emilkowalski/skills
-  (commit 8660acef2380863cd8a6f40febd208e4f396d0d2, 2026-12-13). skills/break-ui/CATALOG.md is copied unchanged.
+  (commit 8660acef2380863cd8a6f40febd208e4f396d0d2, 2026-12-13). skills/break-ui (with CATALOG.md), skills/prototype/PICKER.md
+  and skills/review-animations/STANDARDS.md are copied unchanged, except STANDARDS.md's pointer to choreograph.
   Licensed under the license below.
 
 MIT License
