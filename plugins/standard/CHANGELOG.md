@@ -6,6 +6,17 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.5.0 (2026-12-14)
+
+A recommended Claude Code setup for what a repository is, starting with Vercel and UI repositories.
+
+- New `standard/recommended.json`: each entry maps signals (a file at the root or in a workspace package, a declared profile, a dependency) to plugins for `enabledPlugins`, settings `env` and MCP servers for `.mcp.json`. It is part of the resolved standard, so the lock carries it.
+- `vercel`: a repository with `vercel.json` or `vercel.ts`, or the `next` profile, enables `vercel@claude-plugins-official` (Vercel product skills, `/deploy`, `/env`, `/status` and the Vercel MCP server) and `vercel@phocal-engineering` (coding guidance and Turborepo), adds the `claude-plugins-official` marketplace, and sets `VERCEL_PLUGIN_TELEMETRY` to `off`, since the official plugin sends usage telemetry by default.
+- `ui`: a repository with the `react`, `next` or `tailwind` profile enables `design@phocal-engineering`.
+- The drift check reports what an applying setup lacks as `recommended.<name>.*`, naming the signal that matched. `render` includes the setup, `/standard:new` writes it, and the new `recommended` command lists what applies and why. `.claude/standard.json` can opt in by name (`"recommended": ["vercel"]`) for a repository linked only through a gitignored `.vercel/`; an override on `recommended.<name>` opts out.
+- No MCP servers are recommended yet: the official Vercel plugin ships its own.
+- Migration: run `/standard:apply`. A Vercel or UI repository gets the plugins and env above; others are unchanged. A Next.js app that does not deploy to Vercel records an override on `recommended.vercel`.
+
 ## 2.4.2 (2026-12-13)
 
 Property tests for code with a law over every input.

@@ -87,6 +87,18 @@ describe("scaffold", () => {
     const settings = readJson(join(dir, ".claude/settings.json"))
     assert.equal(settings.enabledPlugins["standard@phocal-engineering"], true)
     assert.ok(settings.permissions.deny.length > 0)
+    // A Next.js app gets the recommended Vercel and UI setup, and the check agrees with what was written.
+    assert.equal(settings.enabledPlugins["vercel@claude-plugins-official"], true)
+    assert.equal(settings.enabledPlugins["vercel@phocal-engineering"], true)
+    assert.equal(settings.enabledPlugins["design@phocal-engineering"], true)
+    assert.equal(settings.env.VERCEL_PLUGIN_TELEMETRY, "off")
+  })
+
+  it("writes no recommended setup for a library with no signal", () => {
+    const { dir } = scaffolded(["effect"])
+    const settings = readJson(join(dir, ".claude/settings.json"))
+    assert.deepEqual(Object.keys(settings.enabledPlugins), ["standard@phocal-engineering"])
+    assert.equal(settings.env, undefined)
   })
 
   it("keeps the overrides it is given", () => {

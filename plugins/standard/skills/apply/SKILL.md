@@ -24,6 +24,7 @@ Read `.claude/standard.json`. If it is missing, write one:
 ```
 
 - `profiles`: `base` plus each that fits (`ls ${CLAUDE_PLUGIN_ROOT}/standard/profiles`): `effect` when the code uses Effect, `node` when Node runs `.ts` sources directly, `react`, `next`, `tailwind`. Read each profile's `$comment`. Ask the person only when the code does not settle it.
+- `recommended` (optional): setups from `${CLAUDE_PLUGIN_ROOT}/standard/recommended.json` to turn on although no committed signal names them. Add `"vercel"` when the repository is linked to Vercel only through a `.vercel/` directory (usually gitignored, so the check cannot see it) or the person says it deploys there.
 - `files`: only for a path that differs from the default (`package.json`, `tsconfig.base.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `.claude/settings.json`), for example `"tsconfig": "config/typescript-config/base.json"`.
 - `gate`: the one command that runs format check, lint, typecheck and tests.
 - `hooks`: set one to `false` only when the repository has its own hook for the same job; say which in the change's description. To bring in `checkOnStop`, `proofOnStop` or `stampCommits` gradually, set it to `"observe"` first, review `.git/standard-hooks.log` after a week or two, then remove the key (or set `"enforce"` for `stampCommits`).
@@ -35,7 +36,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs check --standard ${CLAUDE_PLUGIN
 node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs render --standard ${CLAUDE_PLUGIN_ROOT}/standard
 ```
 
-`check` lists every difference by path. `render` prints the config the standard implies. If the repository already applied an older version (`standard` in the declaration), read the CHANGELOG entries since then first and follow their migration notes.
+`check` lists every difference by path. `render` prints the config the standard implies, including the recommended setup that applies. `node ${CLAUDE_PLUGIN_ROOT}/scripts/standard.mjs recommended --standard ${CLAUDE_PLUGIN_ROOT}/standard` lists which recommended setups apply and which signal matched. If the repository already applied an older version (`standard` in the declaration), read the CHANGELOG entries since then first and follow their migration notes.
 
 ## 3. Close each difference
 
@@ -66,6 +67,8 @@ Work through the drift list. For each path, change the repository's own config t
   "enabledPlugins": { "standard@phocal-engineering": true }
 }
 ```
+
+- **Recommended setup** (`recommended.*` drift lines): for each setup that applies (`recommended.json`: a Vercel repository, a UI repository), merge what `render` prints into the repository's files. Enable its plugins and add their marketplaces in `.claude/settings.json` (`claude-plugins-official` is Anthropic's official marketplace, `anthropics/claude-plugins-official`), set its `env` keys there, and add its MCP servers to `.mcp.json` at the root. Keep the repository's own plugins, env and servers. A Vercel repository gets `vercel@claude-plugins-official` and `vercel@phocal-engineering` with `VERCEL_PLUGIN_TELEMETRY` set to `off`. When a signal is misleading, such as a Next.js app that deploys somewhere else, ask the person and record `/standard:override` on `recommended.<name>` with their reason. The description lists the plugins turned on, so each contributor knows to accept them on their next session.
 
 ## 4. Lock and verify
 

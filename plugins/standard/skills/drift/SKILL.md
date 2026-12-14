@@ -20,6 +20,7 @@ Report how the current repository differs from the standard. Read-only: change n
    - The applied version and the newest one, and the CHANGELOG entries in between (`${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md`), one line each.
    - Each drift path: what the standard expects, what the repository has, and whether `/standard:apply` would fix it mechanically or it needs a decision.
    - A `source.*` drift (the vendored Effect source is missing or at another version than the installed one) is mechanical when `repos/effect/` is absent or is already the subtree: `/standard:apply` adds or pulls it at the right tag. A copy added another way has to be removed first, and a repository that cannot vendor needs an override: both are decisions for the person. Until then, Claude reads `node_modules/effect/` instead.
+   - A `recommended.*` drift (a recommended plugin not enabled, its marketplace not added, an `env` value unset, an MCP server missing) is mechanical: the drift line names the signal that matched, such as `profile next` or `file vercel.json`, and `/standard:apply` writes the setup. Whether the signal is right is a decision: a Next.js app that does not deploy to Vercel records an override on `recommended.vercel`.
    - Overrides that are unused (remove them), invalid (no reason) or due for review.
 
 3. Recommend one next step: nothing, `/standard:apply`, or a decision for the person.

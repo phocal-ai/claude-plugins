@@ -12,6 +12,7 @@ import {
   compareVersions,
   merge,
   parseJsonc,
+  recommendedFor,
   render,
   resolveStandard
 } from "../plugins/standard/scripts/standard.mjs"
@@ -22,7 +23,7 @@ const STANDARD = join(dirname(fileURLToPath(import.meta.url)), "../plugins/stand
 const conformingRepo = (profiles, edit = (files) => files) => {
   const repo = mkdtempSync(join(tmpdir(), "standard-"))
   const standard = resolveStandard(STANDARD, profiles)
-  const rendered = render(standard)
+  const rendered = render(standard, recommendedFor(repo, standard, {}))
   const pkg = {
     name: "fixture",
     packageManager: "pnpm@10.28.0",
@@ -286,6 +287,106 @@ describe("compare", () => {
     })
     const paths = compare(repo, standard, {}).drift.map((f) => f.path)
     assert.deepEqual(paths, ["scripts.lint", "scripts.check"])
+  })
+})
+
+/** The recommended-setup drift paths in a repository. */
+const recommendedDrift = (repo, standard, declaration = {}) =>
+  compare(repo, standard, declaration)
+    .drift.map((f) => f.path)
+    .filter((path) => path.startsWith("recommended."))
+
+describe("recommended setup", () => {
+  it("expects nothing of a repository with no signal", () => {
+    const { repo, standard } = conformingRepo(["base", "effect", "node"])
+    assert.deepEqual(recommendedFor(repo, standard, {}), [])
+    const settings = render(standard, [])[".claude/settings.json"]
+    assert.deepEqual(Object.keys(settings.enabledPlugins), ["standard@phocal-engineering"])
+    assert.equal(settings.env, undefined)
+  })
+
+  it("turns on both Vercel plugins with telemetry off, and design, for the next profile", () => {
+    const { repo, standard } = conformingRepo(["base", "react", "next"])
+    assert.deepEqual(
+      recommendedFor(repo, standard, {}).map(({ name, signals }) => [name, signals]),
+      [
+        ["vercel", ["profile next"]],
+        ["ui", ["profile react", "profile next"]]
+      ]
+    )
+    const settings = render(standard, recommendedFor(repo, standard, {}))[".claude/settings.json"]
+    assert.deepEqual(settings.enabledPlugins, {
+      "standard@phocal-engineering": true,
+      "vercel@claude-plugins-official": true,
+      "vercel@phocal-engineering": true,
+      "design@phocal-engineering": true
+    })
+    assert.equal(
+      settings.extraKnownMarketplaces["claude-plugins-official"].source.repo,
+      "anthropics/claude-plugins-official"
+    )
+    assert.deepEqual(settings.env, { VERCEL_PLUGIN_TELEMETRY: "off" })
+    assert.deepEqual(recommendedDrift(repo, standard), [])
+  })
+
+  it("finds a vercel.json at the root or in a workspace package, and reports what the settings lack", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    writeFileSync(join(repo, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n")
+    mkdirSync(join(repo, "apps/web"), { recursive: true })
+    writeFileSync(join(repo, "apps/web/package.json"), "{}")
+    writeFileSync(join(repo, "apps/web/vercel.json"), "{}")
+    assert.deepEqual(
+      recommendedFor(repo, standard, {}).map(({ signals }) => signals),
+      [["file apps/web/vercel.json"]]
+    )
+    assert.deepEqual(recommendedDrift(repo, standard), [
+      "recommended.vercel.enabledPlugins.vercel@claude-plugins-official",
+      "recommended.vercel.marketplace.claude-plugins-official",
+      "recommended.vercel.enabledPlugins.vercel@phocal-engineering",
+      "recommended.vercel.env.VERCEL_PLUGIN_TELEMETRY"
+    ])
+  })
+
+  it("applies a setup listed by name, and lets an override opt a repository out", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    assert.equal(recommendedDrift(repo, standard, { recommended: ["vercel"] }).length, 4)
+    const declaration = {
+      profiles: ["base", "react", "next"],
+      overrides: [{ path: "recommended.vercel", reason: "Deploys to Fly" }]
+    }
+    const result = compare(repo, standard, declaration)
+    assert.deepEqual(
+      result.drift.map((f) => f.path).filter((p) => p.startsWith("recommended.")),
+      ["recommended.ui.enabledPlugins.design@phocal-engineering"]
+    )
+    assert.equal(result.overridden.filter((f) => f.path.startsWith("recommended.vercel.")).length, 4)
+  })
+
+  it("matches a dependency signal and expects its MCP servers in .mcp.json", () => {
+    const { repo, standard } = conformingRepo(["base", "node"], (files) => ({
+      ...files,
+      "package.json": { ...files["package.json"], dependencies: { "some-db": "^1.0.0" } }
+    }))
+    const withDb = {
+      ...standard,
+      recommended: {
+        marketplaces: {},
+        setups: { db: { when: { dependencies: ["some-db"] }, mcpServers: { db: { command: "db-mcp" } } } }
+      }
+    }
+    const applies = recommendedFor(repo, withDb, {})
+    assert.deepEqual(
+      applies.map(({ signals }) => signals),
+      [["dependency some-db"]]
+    )
+    assert.deepEqual(render(withDb, applies)[".mcp.json"], { mcpServers: { db: { command: "db-mcp" } } })
+    assert.deepEqual(recommendedDrift(repo, withDb), ["recommended.db.mcp.db"])
+    writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: { db: { command: "own" } } }))
+    assert.deepEqual(recommendedDrift(repo, withDb), [])
+  })
+
+  it("is part of the resolved standard, so the lock carries it", () => {
+    assert.ok(resolveStandard(STANDARD, ["base"]).recommended.setups.vercel)
   })
 })
 

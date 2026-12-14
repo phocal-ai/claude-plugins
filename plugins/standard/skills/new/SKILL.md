@@ -27,13 +27,15 @@ What each profile adds:
 
 A core package always comes with `node`, and `next` always with `react`; the scaffold adds them and says so.
 
+The scaffold also writes the recommended setup for those profiles (`${CLAUDE_PLUGIN_ROOT}/standard/recommended.json`): with `next`, both Vercel plugins (`vercel@claude-plugins-official` and `vercel@phocal-engineering`) with `VERCEL_PLUGIN_TELEMETRY` off; with `react`, `next` or `tailwind`, `design@phocal-engineering`. A `next` app that will not deploy to Vercel records `/standard:override` on `recommended.vercel` after the scaffold.
+
 ## 2. Scaffold
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/new.mjs --dir <dir> --name <name> --profiles <profiles, comma-separated>
 ```
 
-It writes the root config rendered from the standard (`package.json` with turbo and the standard's tools, `pnpm-workspace.yaml`, `turbo.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.base.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.gitattributes`, `README.md`, a CI workflow that runs the gate), `.claude/settings.json` with the plugin enabled and the standard's permissions, `.claude/standard.json`, the seeded `REVIEW.md` and `.claude/skills/steward/SKILL.md` (the review and pull-request house rules the repository then owns), and the starter packages. It then locks the standard, so `.claude/standard.lock.json` and `.claude/standard.mjs` are in place. It installs nothing and runs no git.
+It writes the root config rendered from the standard (`package.json` with turbo and the standard's tools, `pnpm-workspace.yaml`, `turbo.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.base.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.gitattributes`, `README.md`, a CI workflow that runs the gate), `.claude/settings.json` with the plugin, the recommended setup and the standard's permissions, `.claude/standard.json`, the seeded `REVIEW.md` and `.claude/skills/steward/SKILL.md` (the review and pull-request house rules the repository then owns), and the starter packages. It then locks the standard, so `.claude/standard.lock.json` and `.claude/standard.mjs` are in place. It installs nothing and runs no git.
 
 ## 3. Install and commit
 
@@ -70,5 +72,5 @@ It runs the format check, the standard's drift check, then lint, typecheck and t
 Tell the person the directory, the profiles, the packages and the commits, and that the starter code (`Greeter`, `greet`, `Badge`, the page) is there to be replaced. Next steps they may want:
 
 - A GitHub repository: only when they ask, `gh repo create <owner>/<name> --private --source . --push`.
-- Each contributor runs `claude plugin install standard@phocal-engineering --scope project` once; `.claude/settings.json` already enables it.
+- Each contributor runs `claude plugin install standard@phocal-engineering --scope project` once, and the same for each other plugin `.claude/settings.json` enables; the settings already enable them.
 - CI runs once the repository is on GitHub (`.github/workflows/ci.yml`); to require it, add its `check` job to the branch protection.

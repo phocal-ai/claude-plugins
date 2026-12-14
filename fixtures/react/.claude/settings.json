@@ -9,7 +9,8 @@
     }
   },
   "enabledPlugins": {
-    "standard@phocal-engineering": true
+    "standard@phocal-engineering": true,
+    "design@phocal-engineering": true
   },
   "permissions": {
     "deny": [

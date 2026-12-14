@@ -14,7 +14,7 @@ import { dirname, join, relative, resolve } from "node:path"
 import { argv, exit, stdout } from "node:process"
 import { fileURLToPath } from "node:url"
 
-import { merge, render, resolveStandard } from "./standard.mjs"
+import { merge, recommendedFor, render, resolveStandard } from "./standard.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -182,7 +182,9 @@ export const scaffold = ({
   }
   const profiles = scaffoldProfiles(requested)
   const standard = resolveStandard(standardDir, profiles)
-  const files = render(standard)
+  // The recommended setup for what the scaffold is: its profiles are the only signal before any file exists.
+  const recommended = recommendedFor(dir, standard, { profiles })
+  const files = render(standard, recommended)
   const scope = `@${name}`
   const starters = startersFor(profiles)
   const packages = [...new Set(starters.map(([, to]) => to))]
@@ -223,6 +225,7 @@ export const scaffold = ({
   writeFileSync(join(dir, ".github/workflows/ci.yml"), ci)
   mkdirSync(join(dir, ".claude"), { recursive: true })
   writeFileSync(join(dir, ".claude/settings.json"), json(files[".claude/settings.json"]))
+  if (files[".mcp.json"] !== undefined) writeFileSync(join(dir, ".mcp.json"), json(files[".mcp.json"]))
   for (const [from, to] of Object.entries(TEMPLATES)) {
     mkdirSync(dirname(join(dir, to)), { recursive: true })
     cpSync(join(standardDir, "templates", from), join(dir, to))
@@ -244,7 +247,7 @@ export const scaffold = ({
   execFileSync(process.execPath, [join(here, "standard.mjs"), "lock", "--repo", dir, "--standard", standardDir], {
     stdio: "ignore"
   })
-  return { profiles, packages }
+  return { profiles, packages, recommended: recommended.map((setup) => setup.name) }
 }
 
 // ----------------------------------------------------------------------------------------------- CLI
@@ -270,13 +273,15 @@ const main = () => {
   if (present.length)
     throw new Error(`${dir} is not empty (${present.slice(0, 5).join(", ")}); scaffold into a new directory`)
   const name = opts.name ?? dir.split("/").at(-1)
-  const { profiles, packages } = scaffold({
+  const { profiles, packages, recommended } = scaffold({
     dir,
     name,
     profiles: (opts.profiles ?? "").split(",").filter(Boolean),
     ...(opts.standard === undefined ? {} : { standardDir: resolve(opts.standard) })
   })
-  stdout.write(`Scaffolded ${name} in ${dir}: profiles ${profiles.join(", ")}; packages ${packages.join(", ")}.\n`)
+  stdout.write(
+    `Scaffolded ${name} in ${dir}: profiles ${profiles.join(", ")}; packages ${packages.join(", ")}; recommended setup ${recommended.join(", ") || "none"}.\n`
+  )
 }
 
 if (argv[1] !== undefined && resolve(argv[1]) === fileURLToPath(import.meta.url)) {
