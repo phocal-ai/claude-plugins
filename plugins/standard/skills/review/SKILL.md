@@ -1,6 +1,6 @@
 ---
 name: review
-description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, and, when the repository has a verify skill, the changed features proven in the running app. Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
+description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, when the repository has a verify skill, the changed features proven in the running app, and a security pass over the diff (observe mode by default). Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
 disable-model-invocation: true
 ---
 
@@ -59,10 +59,31 @@ A passing gate is not proof the change works. If the repository has a verificati
 
 Without a verification skill, a change a user can see (a UI, a CLI, an endpoint) still needs proof: look for a real run in the conversation or pull request, and list its absence as a non-blocking suggestion that names `/verify:create`.
 
+## 8. Security pass
+
+One security review of the change, at review time, with the diff review of the `security` plugin (Cloudflare's security-audit skill, `DIFF-REVIEW.md`). It reads the change against the repository's threat model and, when there is one, the last audit's baseline, which the per-turn and per-commit reviews of `security-guidance` while the code was written do not. Do not also run the built-in `/security-review`: it is a second single pass over the same diff without the threat model or baseline, and its findings would duplicate these.
+
+The mode is `review.security` in `.claude/standard.json`:
+
+| Value                 | Gate policy       | What a finding does                                                             |
+| --------------------- | ----------------- | ------------------------------------------------------------------------------- |
+| `"observe"` (default) | `--fail-on never` | Listed in its own section; never blocks and never counts as a blocking problem  |
+| `"enforce"`           | `--fail-on high`  | A finding the gate blocks on is a blocking problem, tagged Important (Security) |
+| `false`               | none              | Skip this step and say so in one line                                           |
+
+Findings are model claims from reading the code, not proof, so a repository starts in observe mode and moves to `"enforce"` only after its owners have read a few weeks of findings and written the `Not wanted` entries of their threat model for what they close.
+
+1. **Find the skill.** Load the `security:security-audit` skill; Claude Code gives its base directory when it loads, and that is `SKILL_DIR`. If the `security` plugin is not enabled, skip this step and add a Nit: enable `security@phocal-engineering` (`/standard:apply` does, since 2.6.0).
+2. **Follow `$SKILL_DIR/DIFF-REVIEW.md`** as it says for an agent running the mode inside its own session: `OUT` is a new directory outside the repository (`mktemp -d`); build the packet with `--base` set to the integration branch (`origin/main` unless the repository says otherwise) and `--head HEAD`, or `--head WORKTREE` for uncommitted work (in a later round of step 2, `--base` is the reviewed commit, with `--no-merge-base`); pass `--baseline` when the person or the repository's CI points at the last audit's `baseline.json`. Exit status 10 means nothing to review: say so in one line. Then review the packet yourself with read-only tools (no sub-agents, no shell commands from the repository), write the JSON reply to `$OUT/review-output.txt`, and run `gate.cjs` with the policy above and `--markdown "$OUT/review-comment.md" --json "$OUT/review-result.json"`.
+3. **Report.** Gate exit status 2 means the review did not run; 4 means it covered only part of the change. Say which, and in enforce mode treat either as a blocking problem; in observe mode it is a Nit. Never read either as "no findings".
+
+Do not edit code to fix a security finding in this step; the author decides. Keep the reports in `$OUT`: they can name a defect that is not fixed, so do not commit them or paste the SARIF anywhere public.
+
 ## Output: blocking problems only
 
 - Only problems you would block the merge for, each tagged Important. For each: `file:line` (every location, for a class), the convention it breaks (the skill and its section, or the repository rule), and the change that fixes it.
 - The reliability checklist items the diff matched, one line each, whether or not they found anything.
+- A `Security (observe)` section in observe mode: each finding the gate reported with its severity, confidence, `file:line` and one-line attack path, or one line saying the pass found nothing, was skipped, or did not complete. These never count toward the blocking problems. In enforce mode, blocking security findings are listed with the other blocking problems, tagged Important (Security).
 - Mark anything you could not confirm and say where you looked.
 - Non-blocking suggestions go in one short trailing list of at most five items, each tagged Nit or Pre-existing.
 - Start with the count of blocking problems, and the round number when there were earlier reviews. If nothing blocks, say so in one line.

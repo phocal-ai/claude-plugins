@@ -1,11 +1,12 @@
 # claude-plugins
 
-Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with four plugins:
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with five plugins:
 
 - **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
 - **`verify`**: proof in the running app. It generates each repository's own `verify` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
 - **`design`**: a design focus for UI work, built from three upstream skills: Anthropic's `frontend-design`, and Emil Kowalski's `emil-design-eng` and `break-ui`.
 - **`vercel`**: a Vercel focus, Vercel Engineering's own agent skills for React and Next.js, React Native, Turborepo, deploying and auditing projects on Vercel, and UI and docs reviews.
+- **`security`**: Cloudflare's security-audit skill for security questions, the diff review `/standard:review` runs, full audits, threat model drafts and a dependency check. With Anthropic's `security-guidance` and `claude-security`, it makes up the security setup (see [Security](#security)).
 
 ## How it works
 
@@ -32,7 +33,8 @@ Commit this to the repository's `.claude/settings.json`:
     "standard@phocal-engineering": true,
     "verify@phocal-engineering": true,
     "design@phocal-engineering": true,
-    "vercel@phocal-engineering": true
+    "vercel@phocal-engineering": true,
+    "security@phocal-engineering": true
   }
 }
 ```
@@ -44,9 +46,10 @@ claude plugin install standard@phocal-engineering --scope project
 claude plugin install verify@phocal-engineering --scope project
 claude plugin install design@phocal-engineering --scope project   # repositories with a UI
 claude plugin install vercel@phocal-engineering --scope project   # repositories deployed on Vercel
+claude plugin install security@phocal-engineering --scope project
 ```
 
-You rarely write the `design` and `vercel` lines yourself: the standard's recommended setup (`plugins/standard/standard/recommended.json`) maps what a repository is to the plugins, settings `env` and MCP servers it should turn on, and `/standard:apply` and `/standard:new` write them. A repository that deploys to Vercel (a `vercel.json` or `vercel.ts` at the root or in a workspace package, or the `next` profile) gets the official `vercel@claude-plugins-official` (Vercel product skills, `/deploy`, `/env`, `/status` and the Vercel MCP server) and ours, `vercel@phocal-engineering` (coding guidance and Turborepo), with the official plugin's telemetry off (`VERCEL_PLUGIN_TELEMETRY=off`). A repository with the `react`, `next` or `tailwind` profile gets `design@phocal-engineering`. Other repositories get neither. `node .claude/standard.mjs recommended` lists what applies and why, and the drift check reports what is missing.
+You rarely write the `design`, `vercel` and `security` lines yourself: the standard's recommended setup (`plugins/standard/standard/recommended.json`) maps what a repository is to the plugins, settings `env` and MCP servers it should turn on, and `/standard:apply` and `/standard:new` write them. A repository that deploys to Vercel (a `vercel.json` or `vercel.ts` at the root or in a workspace package, or the `next` profile) gets the official `vercel@claude-plugins-official` (Vercel product skills, `/deploy`, `/env`, `/status` and the Vercel MCP server) and ours, `vercel@phocal-engineering` (coding guidance and Turborepo), with the official plugin's telemetry off (`VERCEL_PLUGIN_TELEMETRY=off`). A repository with the `react`, `next` or `tailwind` profile gets `design@phocal-engineering`. Every repository gets the security setup, Anthropic's `security-guidance@claude-plugins-official` and our `security@phocal-engineering`, and one with a scanner that writes SARIF (a `.github/workflows/codeql.yml`, `.github/codeql/`, `.semgrep.yml`, `.semgrep/` or `.snyk`, or `"security-triage"` listed in `.claude/standard.json`) also gets `claude-security@claude-plugins-official` (see [Security](#security)). `node .claude/standard.mjs recommended` lists what applies and why, and the drift check reports what is missing.
 
 Then `/standard:apply`, and `/verify:create` once the app runs. A repository whose settings still name the old marketplace, `phocal`, does not load the plugins at all: rename the keys by hand as the 2.2.0 entry in `plugins/standard/CHANGELOG.md` says. From 2.2.0 on, the drift check reports settings that lack the marketplace or use a retired name. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
 
@@ -61,7 +64,7 @@ Then `/standard:apply`, and `/verify:create` once the app runs. A repository who
 | `/standard:learn`      | Proposes review rules from repeated review comments, reverts and incidents, prunes stale ones, in one PR for a person    |
 | `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                            |
 | `typescript` skill     | Types as evidence and what the strict flags mean for code                                                                |
-| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only                          |
+| `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only, plus a security pass    |
 | SessionStart hook      | In a cloud session without `node_modules`, runs `pnpm install --frozen-lockfile` so the other hooks and the gate run     |
 | PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                       |
 | Stop hook              | Runs the repository's gate before a turn ends when the tree is dirty; with a verify skill, asks for the proof bar        |
@@ -112,6 +115,23 @@ We ship on Vercel and build with React and Next.js. The `vercel` plugin bundles 
 
 Claude picks them up on its own when the work matches, or run them as `/vercel:<skill>`. `vercel-optimize` needs the Vercel CLI, a logged-in session and a linked project; `vercel-cli-with-tokens` works from a `VERCEL_TOKEN` instead; `deploy-to-vercel` links the project itself when it can. `web-design-guidelines` audits against a checklist; for a visual direction or motion taste, the `design` plugin's skills go further.
 
+## Security
+
+Four tools, each with one job, so no change is reviewed twice for the same thing:
+
+| When                                  | Tool                                                                                           | What it does                                                                                                                                                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| While Claude writes code              | `security-guidance@claude-plugins-official` (Anthropic, every repository)                      | Pattern warnings on each edit, a model review of the diff at the end of each turn, an agentic review and a search for live keys on each commit. Automatic, through hooks. Needs Python 3.8+ and Claude credentials                                |
+| At review, per change                 | `/standard:review` step 8, with the `security` plugin's diff review                            | One read-only pass over the change against the repository's threat model and the last audit's baseline. Observe mode by default: findings are listed, never block                                                                                 |
+| On demand, before a release or weekly | `security` plugin (`security-audit` skill, Cloudflare)                                         | A full audit that writes `FINAL-REPORT.md`, SARIF and the baseline the diff review reads; a threat model draft; the dependency check against OSV advisories. Ask: "security audit this codebase", "write a threat model file for this repository" |
+| Triage of scanner output              | `claude-security@claude-plugins-official` (Anthropic, beta, repositories with a SARIF scanner) | `/claude-security triage <file.sarif>` checks each finding of CodeQL, Semgrep or Snyk against the code; it can also scan the code or a change and suggest patches                                                                                 |
+
+The built-in `/security-review` is not part of the setup: `/standard:review` runs the security pass with the threat model and baseline it lacks. Claude Security's GitHub Action reviews pull requests too, but it needs a model credential in the repository's secrets and runs the pull request's code, so it is never added by the standard: a repository's owners add it by hand from the plugin's `CI.md` if they want it.
+
+`review.security` in `.claude/standard.json` sets the mode of the security pass: `"observe"` (the default) lists findings without blocking, `"enforce"` blocks on high and critical findings, `false` turns it off. Findings are leads from reading the code, not proof. Write the threat model first (its `Wanted`, `Not wanted` and `Validation` entries are what cut the noise), read a few weeks of findings, then enforce. Keep audit reports and baselines out of public places: they name defects that are not fixed yet.
+
+The `security` plugin vendors the `security-audit` skill from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT; see `plugins/security/NOTICE`, and `plugins/security/CHANGELOG.md` for the one change from upstream). A full audit runs many agents and costs real money (upstream measures 1 to 2.5 hours and $17 to $51 for a medium repository); the skill prints its plan and estimate and asks before it starts, and asks again before it sends package names to OSV.
+
 ## `.claude/standard.json`
 
 ```json
@@ -121,6 +141,7 @@ Claude picks them up on its own when the work matches, or run them as `/vercel:<
   "files": { "tsconfig": "tsconfig.base.json" },
   "gate": "pnpm check",
   "hooks": { "installOnStart": true, "formatOnEdit": true, "checkOnStop": true, "proofOnStop": true },
+  "review": { "security": "observe" },
   "overrides": [
     {
       "path": "tsconfig.compilerOptions.exactOptionalPropertyTypes",
@@ -135,7 +156,8 @@ Claude picks them up on its own when the work matches, or run them as `/vercel:<
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
 - `hooks`: `installOnStart`, `checkOnStop` and `proofOnStop` each default to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify` skill. Set one to `false` only when the repository has its own hook for the same job. `checkOnStop` and `proofOnStop` also take `"observe"`: the hook logs what it would have blocked to `standard-hooks.log` in the git dir (`.git/` in a plain checkout) and blocks nothing, so a repository can review false positives before it enforces. `stampCommits` is off unless set to `"observe"` or `"enforce"`: at the end of a turn it asks each unpushed, non-merge commit made since the session started for a `Verified-by:` trailer (`/verify` with its evidence path, the commands that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. It asks once per HEAD, and only in a session the SessionStart hook recorded, so a session already running when the plugin was installed is never asked.
-- `recommended` (optional): names of recommended setups to turn on although no file or profile signals them, such as `["vercel"]` for a repository linked to Vercel only through a gitignored `.vercel/`. To turn one off where its signal is misleading (a Next.js app that deploys elsewhere), add an override on `recommended.<name>`.
+- `recommended` (optional): names of recommended setups to turn on although no file or profile signals them, such as `["vercel"]` for a repository linked to Vercel only through a gitignored `.vercel/`, or `["security-triage"]` for one whose SARIF scanner the file signals miss. To turn one off where its signal is misleading (a Next.js app that deploys elsewhere), add an override on `recommended.<name>`.
+- `review.security` (optional): the mode of `/standard:review`'s security pass, `"observe"` by default, `"enforce"` or `false` (see [Security](#security)).
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 

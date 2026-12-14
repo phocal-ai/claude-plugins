@@ -69,7 +69,9 @@ describe("compare", () => {
       }
       return files
     })
-    const drift = compare(repo, standard, {}).drift.map((f) => [f.path, f.actual])
+    const drift = compare(repo, standard, {})
+      .drift.filter((f) => !f.path.startsWith("recommended."))
+      .map((f) => [f.path, f.actual])
     assert.deepEqual(drift.toSorted(), [
       ["claude.enabledPlugins.standard@phocal", "present"],
       ["claude.enabledPlugins.standard@phocal-engineering", "unset"],
@@ -297,12 +299,66 @@ const recommendedDrift = (repo, standard, declaration = {}) =>
     .filter((path) => path.startsWith("recommended."))
 
 describe("recommended setup", () => {
-  it("expects nothing of a repository with no signal", () => {
+  it("expects only the security setup of a repository with no other signal", () => {
     const { repo, standard } = conformingRepo(["base", "effect", "node"])
-    assert.deepEqual(recommendedFor(repo, standard, {}), [])
-    const settings = render(standard, [])[".claude/settings.json"]
-    assert.deepEqual(Object.keys(settings.enabledPlugins), ["standard@phocal-engineering"])
+    assert.deepEqual(
+      recommendedFor(repo, standard, {}).map(({ name, signals }) => [name, signals]),
+      [["security", ["every repository"]]]
+    )
+    const settings = render(standard, recommendedFor(repo, standard, {}))[".claude/settings.json"]
+    assert.deepEqual(Object.keys(settings.enabledPlugins), [
+      "standard@phocal-engineering",
+      "security-guidance@claude-plugins-official",
+      "security@phocal-engineering"
+    ])
+    assert.equal(
+      settings.extraKnownMarketplaces["claude-plugins-official"].source.repo,
+      "anthropics/claude-plugins-official"
+    )
     assert.equal(settings.env, undefined)
+    assert.deepEqual(render(standard, [])[".claude/settings.json"].enabledPlugins, {
+      "standard@phocal-engineering": true
+    })
+  })
+
+  it("reports the security plugins a repository lacks, and lets an override opt it out", () => {
+    const { repo, standard } = conformingRepo(["base", "node"], (files) => {
+      files[".claude/settings.json"] = {
+        ...files[".claude/settings.json"],
+        enabledPlugins: { "standard@phocal-engineering": true }
+      }
+      return files
+    })
+    assert.deepEqual(recommendedDrift(repo, standard), [
+      "recommended.security.enabledPlugins.security-guidance@claude-plugins-official",
+      "recommended.security.enabledPlugins.security@phocal-engineering"
+    ])
+    const declaration = { overrides: [{ path: "recommended.security", reason: "No Python on the dev machines" }] }
+    assert.deepEqual(recommendedDrift(repo, standard, declaration), [])
+    assert.deepEqual(
+      render(standard, recommendedFor(repo, standard, declaration))[".claude/settings.json"].enabledPlugins,
+      {
+        "standard@phocal-engineering": true
+      }
+    )
+  })
+
+  it("turns on claude-security for a repository with a SARIF scanner, or listed by name", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    assert.deepEqual(recommendedDrift(repo, standard, { recommended: ["security-triage"] }), [
+      "recommended.security-triage.enabledPlugins.claude-security@claude-plugins-official"
+    ])
+    mkdirSync(join(repo, ".github/workflows"), { recursive: true })
+    writeFileSync(join(repo, ".github/workflows/codeql.yml"), "name: CodeQL\n")
+    assert.deepEqual(
+      recommendedFor(repo, standard, {}).map(({ name, signals }) => [name, signals]),
+      [
+        ["security", ["every repository"]],
+        ["security-triage", ["file .github/workflows/codeql.yml"]]
+      ]
+    )
+    const settings = render(standard, recommendedFor(repo, standard, {}))[".claude/settings.json"]
+    assert.equal(settings.enabledPlugins["claude-security@claude-plugins-official"], true)
   })
 
   it("turns on both Vercel plugins with telemetry off, and design, for the next profile", () => {
@@ -311,7 +367,8 @@ describe("recommended setup", () => {
       recommendedFor(repo, standard, {}).map(({ name, signals }) => [name, signals]),
       [
         ["vercel", ["profile next"]],
-        ["ui", ["profile react", "profile next"]]
+        ["ui", ["profile react", "profile next"]],
+        ["security", ["every repository"]]
       ]
     )
     const settings = render(standard, recommendedFor(repo, standard, {}))[".claude/settings.json"]
@@ -319,7 +376,9 @@ describe("recommended setup", () => {
       "standard@phocal-engineering": true,
       "vercel@claude-plugins-official": true,
       "vercel@phocal-engineering": true,
-      "design@phocal-engineering": true
+      "design@phocal-engineering": true,
+      "security-guidance@claude-plugins-official": true,
+      "security@phocal-engineering": true
     })
     assert.equal(
       settings.extraKnownMarketplaces["claude-plugins-official"].source.repo,
@@ -337,11 +396,11 @@ describe("recommended setup", () => {
     writeFileSync(join(repo, "apps/web/vercel.json"), "{}")
     assert.deepEqual(
       recommendedFor(repo, standard, {}).map(({ signals }) => signals),
-      [["file apps/web/vercel.json"]]
+      [["file apps/web/vercel.json"], ["every repository"]]
     )
+    // The official marketplace is already added for the security setup every repository gets.
     assert.deepEqual(recommendedDrift(repo, standard), [
       "recommended.vercel.enabledPlugins.vercel@claude-plugins-official",
-      "recommended.vercel.marketplace.claude-plugins-official",
       "recommended.vercel.enabledPlugins.vercel@phocal-engineering",
       "recommended.vercel.env.VERCEL_PLUGIN_TELEMETRY"
     ])
@@ -349,7 +408,7 @@ describe("recommended setup", () => {
 
   it("applies a setup listed by name, and lets an override opt a repository out", () => {
     const { repo, standard } = conformingRepo(["base", "node"])
-    assert.equal(recommendedDrift(repo, standard, { recommended: ["vercel"] }).length, 4)
+    assert.equal(recommendedDrift(repo, standard, { recommended: ["vercel"] }).length, 3)
     const declaration = {
       profiles: ["base", "react", "next"],
       overrides: [{ path: "recommended.vercel", reason: "Deploys to Fly" }]
@@ -359,7 +418,7 @@ describe("recommended setup", () => {
       result.drift.map((f) => f.path).filter((p) => p.startsWith("recommended.")),
       ["recommended.ui.enabledPlugins.design@phocal-engineering"]
     )
-    assert.equal(result.overridden.filter((f) => f.path.startsWith("recommended.vercel.")).length, 4)
+    assert.equal(result.overridden.filter((f) => f.path.startsWith("recommended.vercel.")).length, 3)
     assert.deepEqual(result.unused, [])
     // render leaves an opted-out setup out
     const settings = render(standard, recommendedFor(repo, standard, declaration))[".claude/settings.json"]
@@ -373,8 +432,14 @@ describe("recommended setup", () => {
     mkdirSync(join(repo, "apps/web"), { recursive: true })
     writeFileSync(join(repo, "apps/web/package.json"), "{}")
     writeFileSync(join(repo, "apps/web/vercel.json"), "{}")
-    assert.equal(recommendedFor(`${repo}/`, standard, {}).length, 1)
-    assert.deepEqual(recommendedFor(join(repo, "apps"), standard, { recommended: "vercel-x" }), [])
+    assert.deepEqual(
+      recommendedFor(`${repo}/`, standard, {}).map(({ name }) => name),
+      ["vercel", "security"]
+    )
+    assert.deepEqual(
+      recommendedFor(join(repo, "apps"), standard, { recommended: "vercel-x" }).map(({ name }) => name),
+      ["security"]
+    )
   })
 
   it("matches a dependency signal and expects its MCP servers in .mcp.json", () => {

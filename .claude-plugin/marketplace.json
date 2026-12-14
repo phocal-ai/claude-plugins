@@ -29,6 +29,12 @@
       "source": "./plugins/vercel",
       "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition and view transitions, React Native, Turborepo, deploying with the Vercel CLI, metric-backed cost and performance audits, and UI and docs reviews against Vercel's guidelines. Vendored from vercel-labs/agent-skills and vercel/turborepo with attribution (MIT)",
       "category": "development"
+    },
+    {
+      "name": "security",
+      "source": "./plugins/security",
+      "description": "Security focus: Cloudflare's security-audit skill for security questions, a per-change diff review (run by /standard:review in observe mode), full codebase audits with a baseline, threat model drafts, and a dependency check against OSV advisories. Vendored from cloudflare/security-audit-skill with attribution (MIT)",
+      "category": "security"
     }
   ]
 }

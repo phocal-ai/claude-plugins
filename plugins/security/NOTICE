@@ -1,0 +1,30 @@
+This plugin bundles the security-audit skill from Cloudflare's security-audit-skill repository, used under its MIT
+license. Changes from the original are listed in CHANGELOG.md, and the changed SKILL.md says so in a comment below
+its frontmatter.
+
+skills/security-audit
+  From https://github.com/cloudflare/security-audit-skill/tree/main/skills/security-audit
+  (commit 101fdc420091c8d97acd1fbacfbea4a6815c02b2, 2026-12-14). Every file of the skill is copied; only SKILL.md
+  is changed. The repository's bench/ directory (the upstream evaluation harness) is not vendored.
+
+MIT License
+
+Copyright (c) 2025-2026 Cloudflare, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
