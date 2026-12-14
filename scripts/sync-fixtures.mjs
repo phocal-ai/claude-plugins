@@ -15,7 +15,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { PNPM, copyStarterSources, scaffold, starterManifest } from "../plugins/standard/scripts/new.mjs"
-import { parseJsonc, render, resolveStandard } from "../plugins/standard/scripts/standard.mjs"
+import { parseJsonc, recommendedFor, render, resolveStandard } from "../plugins/standard/scripts/standard.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const plugin = join(root, "plugins/standard")
@@ -61,7 +61,8 @@ const syncScaffold = (name, dir) => {
 
 const syncPackage = (name, dir) => {
   const declaration = read(join(dir, ".claude/standard.json"))
-  const files = render(resolveStandard(join(plugin, "standard"), declaration.profiles))
+  const standard = resolveStandard(join(plugin, "standard"), declaration.profiles)
+  const files = render(standard, recommendedFor(dir, standard, declaration))
   const starter = STARTERS[name]
 
   const pkg = read(join(dir, "package.json"))

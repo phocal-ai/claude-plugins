@@ -6,10 +6,20 @@
         "repo": "phocal-ai/claude-plugins"
       },
       "autoUpdate": true
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {
-    "standard@phocal-engineering": true
+    "standard@phocal-engineering": true,
+    "vercel@claude-plugins-official": true,
+    "vercel@phocal-engineering": true,
+    "design@phocal-engineering": true
   },
   "permissions": {
     "deny": [
@@ -34,5 +44,8 @@
       "Bash(yarn remove:*)",
       "Bash(yarn uninstall:*)"
     ]
+  },
+  "env": {
+    "VERCEL_PLUGIN_TELEMETRY": "off"
   }
 }

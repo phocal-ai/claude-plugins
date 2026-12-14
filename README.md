@@ -46,6 +46,8 @@ claude plugin install design@phocal-engineering --scope project   # repositories
 claude plugin install vercel@phocal-engineering --scope project   # repositories deployed on Vercel
 ```
 
+You rarely write the `design` and `vercel` lines yourself: the standard's recommended setup (`plugins/standard/standard/recommended.json`) maps what a repository is to the plugins, settings `env` and MCP servers it should turn on, and `/standard:apply` and `/standard:new` write them. A repository that deploys to Vercel (a `vercel.json` or `vercel.ts` at the root or in a workspace package, or the `next` profile) gets the official `vercel@claude-plugins-official` (Vercel product skills, `/deploy`, `/env`, `/status` and the Vercel MCP server) and ours, `vercel@phocal-engineering` (coding guidance and Turborepo), with the official plugin's telemetry off (`VERCEL_PLUGIN_TELEMETRY=off`). A repository with the `react`, `next` or `tailwind` profile gets `design@phocal-engineering`. Other repositories get neither. `node .claude/standard.mjs recommended` lists what applies and why, and the drift check reports what is missing.
+
 Then `/standard:apply`, and `/verify:create` once the app runs. A repository whose settings still name the old marketplace, `phocal`, does not load the plugins at all: rename the keys by hand as the 2.2.0 entry in `plugins/standard/CHANGELOG.md` says. From 2.2.0 on, the drift check reports settings that lack the marketplace or use a retired name. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
 
 ## What the plugin holds
@@ -133,6 +135,7 @@ Claude picks them up on its own when the work matches, or run them as `/vercel:<
 
 - `profiles`: `base` plus any of `effect`, `node`, `react`, `next`, `tailwind` (`plugins/standard/standard/profiles/`). The `effect` profile also requires the Effect source as a squashed `git subtree` at `repos/effect/`, at the tag of the installed version (`source.effect`), so Claude reads the real v4 code.
 - `hooks`: `installOnStart`, `checkOnStop` and `proofOnStop` each default to `true`. `installOnStart` installs dependencies at the start of a cloud session that has no `node_modules`. `proofOnStop` asks for the proof bar after a passing gate, only in a repository with a `verify` skill. Set one to `false` only when the repository has its own hook for the same job. `checkOnStop` and `proofOnStop` also take `"observe"`: the hook logs what it would have blocked to `standard-hooks.log` in the git dir (`.git/` in a plain checkout) and blocks nothing, so a repository can review false positives before it enforces. `stampCommits` is off unless set to `"observe"` or `"enforce"`: at the end of a turn it asks each unpushed, non-merge commit made since the session started for a `Verified-by:` trailer (`/verify` with its evidence path, the commands that ran, or `none` with the reason), so `git log --grep` finds the commits nobody verified. It asks once per HEAD, and only in a session the SessionStart hook recorded, so a session already running when the plugin was installed is never asked.
+- `recommended` (optional): names of recommended setups to turn on although no file or profile signals them, such as `["vercel"]` for a repository linked to Vercel only through a gitignored `.vercel/`. To turn one off where its signal is misleading (a Next.js app that deploys elsewhere), add an override on `recommended.<name>`.
 - `overrides`: the only way to loosen the standard. A path as the drift check prints it, a reason, and an optional `review` date after which the weekly report lists it again. Stricter settings and scoped exceptions (an `overrides` block in `.oxlintrc.json`) are not overrides.
 - `.claude/standard.lock.json` (the resolved standard) and `.claude/standard.mjs` (the checker) are written by `lock`: never edit them by hand.
 
@@ -146,7 +149,7 @@ Claude picks them up on its own when the work matches, or run them as `/vercel:<
 
 ## Changing the standard
 
-Edit `standard.json` or a profile, bump the version in it and in `plugins/standard/.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry with its migration note, then:
+Edit `standard.json`, a profile or `recommended.json`, bump the version in it and in `plugins/standard/.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry with its migration note, then:
 
 ```bash
 pnpm install && for dir in fixtures/*/; do (cd "$dir" && pnpm install); done
