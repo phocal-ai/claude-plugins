@@ -1,12 +1,12 @@
 {
   "name": "vercel",
-  "version": "1.0.0",
-  "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition patterns, view transitions and React Native, for deploying and managing projects with the Vercel CLI, for metric-backed cost and performance audits of deployed projects, and for reviewing UI and docs against Vercel's guidelines. Vendored from vercel-labs/agent-skills (MIT) with attribution.",
+  "version": "1.1.0",
+  "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition patterns, view transitions and React Native, for Turborepo monorepos (turbo.json, caching, filtering, CI), for deploying and managing projects with the Vercel CLI, for metric-backed cost and performance audits of deployed projects, and for reviewing UI and docs against Vercel's guidelines. Vendored from vercel-labs/agent-skills and vercel/turborepo (MIT) with attribution.",
   "author": {
     "name": "phocal-ai"
   },
   "homepage": "https://github.com/phocal-ai/claude-plugins",
   "repository": "https://github.com/phocal-ai/claude-plugins",
   "license": "MIT",
-  "keywords": ["vercel", "nextjs", "react", "react-native", "deploy", "performance", "cost"]
+  "keywords": ["vercel", "nextjs", "react", "react-native", "deploy", "performance", "cost", "turborepo"]
 }

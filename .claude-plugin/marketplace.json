@@ -27,7 +27,7 @@
     {
       "name": "vercel",
       "source": "./plugins/vercel",
-      "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition and view transitions, React Native, deploying with the Vercel CLI, metric-backed cost and performance audits, and UI and docs reviews against Vercel's guidelines. Vendored from vercel-labs/agent-skills with attribution (MIT)",
+      "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition and view transitions, React Native, Turborepo, deploying with the Vercel CLI, metric-backed cost and performance audits, and UI and docs reviews against Vercel's guidelines. Vendored from vercel-labs/agent-skills and vercel/turborepo with attribution (MIT)",
       "category": "development"
     }
   ]

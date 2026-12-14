@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-14)
+
+- Adds `turborepo` from Vercel's [turborepo](https://github.com/vercel/turborepo/tree/main/skills/turborepo) repository (MIT), vendored unchanged at commit `cb57649` (see `NOTICE`). It points Claude at the docs that ship inside the installed `turbo` package, so its guidance matches the repository's Turborepo version.
+
 ## 1.0.0 (2026-12-14)
 
 First version. All nine skills in Vercel's [agent-skills](https://github.com/vercel-labs/agent-skills) (MIT), vendored at commit `18e8440` (see `NOTICE`):
