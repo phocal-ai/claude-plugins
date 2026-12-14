@@ -92,7 +92,7 @@ The generated `verify` skill is committed with the repository, so it works witho
 
 ## The `design` plugin
 
-Agents default to templated visuals, the wrong easing and components built against kind demo data. The `design` plugin bundles four skills that push against each and know shadcn/ui, vendored from upstream with attribution (see `plugins/design/NOTICE`; `frontend-design` is Apache-2.0, Emil Kowalski's skills and shadcn/ui's are MIT).
+Agents default to templated visuals, the wrong easing and components built against kind demo data. The `design` plugin bundles three skills that push against each, plus shadcn/ui's own skill, all vendored from upstream with attribution (see `plugins/design/NOTICE`; `frontend-design` is Apache-2.0, Emil Kowalski's skills and shadcn/ui's are MIT).
 
 | Skill             | From                                                                               | What it does                                                                                                                                                                                   |
 | ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

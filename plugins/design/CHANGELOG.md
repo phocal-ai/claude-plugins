@@ -2,7 +2,7 @@
 
 ## 1.1.0 (2026-12-14)
 
-New skill `shadcn` from [shadcn/ui](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) (MIT), at commit [`c666d3c`](https://github.com/shadcn-ui/ui/commit/c666d3cf934de461faf5ebfb24717cf06ab3bbd5): the shadcn CLI, theming, composition rules, registries and the shadcn MCP server, for any project with a `components.json`. Every file of the upstream skill is copied (rules, references, showcase assets, the coverage script, upstream's evals and its `agents/openai.yml`). When it loads, the skill runs `npx shadcn@latest info --json` to read the project's config, as upstream does; it is not user-invocable, so Claude loads it only for shadcn work.
+New skill `shadcn` from [shadcn/ui](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) (MIT), at commit [`c666d3c`](https://github.com/shadcn-ui/ui/commit/c666d3cf934de461faf5ebfb24717cf06ab3bbd5): the shadcn CLI, theming, composition rules, registries and the shadcn MCP server, for any project with a `components.json`. Every file of the upstream skill is copied (rules, references, showcase assets, the coverage script, upstream's evals and its `agents/openai.yml`). When it loads, the skill runs `npx shadcn@latest info --json` to read the project's config, as upstream does; it is not user-invocable, so Claude loads it only for shadcn work. Its upstream `allowed-tools` line pre-approves `shadcn@latest` commands through npx, pnpm dlx and bunx while it is active, including `add` and `init`, which write files and install dependencies; it is kept as upstream wrote it.
 
 Changes from upstream:
 
