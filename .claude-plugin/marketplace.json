@@ -17,6 +17,12 @@
       "source": "./plugins/verify",
       "description": "Prove changes in the running app: generate a repository's own verify skill (the name Claude Code runs before commits) (or replace a hand-written one) that launches, health-checks, drives the app like a user, drives the faults it must survive and captures evidence, and keep its feature map and invariant links honest (adapted from pstack, MIT)",
       "category": "development"
+    },
+    {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Design focus for UI work: frontend-design (Anthropic) for a distinctive visual direction, emil-design-eng (Emil Kowalski) for interaction polish and motion, break-ui (Emil Kowalski) to stress-test components with realistic worst-case data. Vendored with attribution (Apache-2.0 and MIT)",
+      "category": "design"
     }
   ]
 }
