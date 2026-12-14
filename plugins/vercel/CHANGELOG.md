@@ -23,4 +23,4 @@ Changes from upstream:
 
 The vendored skills are excluded from oxfmt and oxlint so they stay diffable against upstream.
 
-To update from upstream: copy each upstream skill over the vendored one (into its renamed directory), reapply the changes above, record the new commit in `NOTICE`, and add an entry here.
+To update from upstream: copy each upstream skill over the vendored one (into its renamed directory), reapply the changes above, record the new commit in `NOTICE`, and add an entry here. `turborepo` comes from `vercel/turborepo` (`skills/turborepo`), not agent-skills: update it from there and record its commit separately.

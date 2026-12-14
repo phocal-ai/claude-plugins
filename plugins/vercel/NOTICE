@@ -1,5 +1,6 @@
 This plugin bundles the skills in Vercel's agent-skills repository and the turborepo skill from Vercel's turborepo
-repository, each used under its MIT license. Changes from the originals are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
+repository, each used under its MIT license. Changes from the originals are listed in CHANGELOG.md, and each
+changed SKILL.md says so in a comment below its frontmatter.
 
 skills/* except skills/turborepo
   From https://github.com/vercel-labs/agent-skills/tree/main/skills
