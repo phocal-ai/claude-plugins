@@ -23,6 +23,12 @@
       "source": "./plugins/design",
       "description": "Design focus for UI work: frontend-design (Anthropic) for a distinctive visual direction, emil-design-eng (Emil Kowalski) for interaction polish and motion, break-ui (Emil Kowalski) to stress-test components with realistic worst-case data. Vendored with attribution (Apache-2.0 and MIT)",
       "category": "design"
+    },
+    {
+      "name": "vercel",
+      "source": "./plugins/vercel",
+      "description": "Vercel focus: Vercel Engineering's agent skills for React and Next.js performance, composition and view transitions, React Native, deploying with the Vercel CLI, metric-backed cost and performance audits, and UI and docs reviews against Vercel's guidelines. Vendored from vercel-labs/agent-skills with attribution (MIT)",
+      "category": "development"
     }
   ]
 }

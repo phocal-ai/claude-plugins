@@ -1,0 +1,37 @@
+This plugin bundles the skills in Vercel's agent-skills repository, used under its MIT license. Changes from the
+originals are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
+
+skills/*
+  From https://github.com/vercel-labs/agent-skills/tree/main/skills
+  (commit 18e8440f8e9eebe072fe1617bf19af957e942a97, 2026-12-11). Every file of each skill is copied; only the
+  SKILL.md files listed in CHANGELOG.md are changed. Each skill's directory is named after the skill's own name,
+  so skills/composition-patterns upstream is skills/vercel-composition-patterns here, and likewise for
+  react-best-practices, react-native-skills and react-view-transitions.
+  The upstream repository states its license as MIT (README.md and the skills' frontmatter) without a LICENSE
+  file, so the standard MIT text below is reproduced with Vercel as the copyright holder.
+
+skills/web-design-guidelines/references/command.md
+  Upstream's own pinned snapshot of https://github.com/vercel-labs/web-interface-guidelines
+  (commit 434b7f91364665f2f733b310ec54809bf8f37937), as recorded in that skill's SKILL.md.
+
+MIT License
+
+Copyright (c) Vercel, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

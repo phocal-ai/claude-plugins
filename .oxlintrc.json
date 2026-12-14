@@ -2,6 +2,6 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "unicorn", "oxc", "import", "node"],
   "categories": { "correctness": "error", "suspicious": "error", "perf": "warn" },
-  "ignorePatterns": ["fixtures/**", "plugins/standard/scaffold/**"],
+  "ignorePatterns": ["fixtures/**", "plugins/standard/scaffold/**", "plugins/vercel/skills/**"],
   "rules": { "eslint/no-console": "error" }
 }
