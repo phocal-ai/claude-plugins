@@ -11,7 +11,7 @@ Layout shift, a polish pass and a declutter pass.
 
 Changes from upstream:
 
-- `fix-layout-shift`: the description says `animation-performance` is in Emil's full plugin, which this plugin does not bundle. `SKILL.md` carries the "modified" comment below its frontmatter.
+- `fix-layout-shift`: the description adds "from Emil's full plugin" after `animation-performance`, which this plugin does not bundle. `SKILL.md` carries the "modified" comment below its frontmatter.
 
 ## 1.3.0 (2026-12-14)
 
