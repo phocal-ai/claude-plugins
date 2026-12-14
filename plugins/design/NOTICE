@@ -1,4 +1,4 @@
-This plugin bundles three skills from other authors, each used under its own license. Changes from the originals
+This plugin bundles four skills from other authors, each used under its own license. Changes from the originals
 are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
 
 skills/frontend-design
@@ -15,6 +15,33 @@ skills/emil-design-eng, skills/break-ui
 MIT License
 
 Copyright (c) 2026 Emil Kowalski
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+skills/shadcn
+  From shadcn/ui, https://github.com/shadcn-ui/ui/tree/main/skills/shadcn
+  (commit c666d3cf934de461faf5ebfb24717cf06ab3bbd5, 2026-12-08). Every file of the skill is copied; only SKILL.md
+  is changed. Licensed under the license below.
+
+MIT License
+
+Copyright (c) 2023 shadcn
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
