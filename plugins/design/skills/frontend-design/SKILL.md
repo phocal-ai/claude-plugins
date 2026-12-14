@@ -4,7 +4,7 @@ description: Guidance for distinctive, intentional visual design when building n
 license: Complete terms in LICENSE.txt
 ---
 
-<!-- Modified by phocal-ai: the description adds when to use the skill. Changes are listed in plugins/design/CHANGELOG.md. -->
+<!-- Modified by phocal-ai: the description adds when to use the skill. Changes are listed in CHANGELOG.md at the plugin root. -->
 
 # Frontend Design
 
