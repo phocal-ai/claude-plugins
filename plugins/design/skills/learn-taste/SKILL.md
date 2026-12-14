@@ -4,7 +4,7 @@ description: Turn a session's design corrections into rules, with their why, in 
 disable-model-invocation: true
 ---
 
-<!-- Modified by phocal-ai: the description says when to use the skill, and it names the DESIGN.md the phocal-ai standard seeds. Changes are listed in CHANGELOG.md at the plugin root. -->
+<!-- Modified by phocal-ai: the description says when to use the skill, and it names the DESIGN.md the phocal-ai standard seeds and where review rules go. Changes are listed in CHANGELOG.md at the plugin root. -->
 
 # Learning Taste
 

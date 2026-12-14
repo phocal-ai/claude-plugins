@@ -26,7 +26,7 @@ An entry looks like this:
 
 ## Typography
 
-## Spacing and layout
+## Spacing & layout
 
 ## Motion
 
