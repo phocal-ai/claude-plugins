@@ -6,5 +6,11 @@
   "trailingComma": "none",
   "arrowParens": "always",
   "proseWrap": "preserve",
-  "ignorePatterns": ["fixtures/**", "plugins/standard/scaffold/**", "plugins/design/skills/**", "pnpm-lock.yaml"]
+  "ignorePatterns": [
+    "fixtures/**",
+    "plugins/standard/scaffold/**",
+    "plugins/design/skills/**",
+    "plugins/vercel/skills/**",
+    "pnpm-lock.yaml"
+  ]
 }

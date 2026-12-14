@@ -1,10 +1,11 @@
 # claude-plugins
 
-Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with three plugins:
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with four plugins:
 
 - **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
 - **`verify`**: proof in the running app. It generates each repository's own `verify` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
 - **`design`**: a design focus for UI work, built from three upstream skills: Anthropic's `frontend-design`, and Emil Kowalski's `emil-design-eng` and `break-ui`.
+- **`vercel`**: a Vercel focus, Vercel Engineering's own agent skills for React and Next.js, React Native, deploying and auditing projects on Vercel, and UI and docs reviews.
 
 ## How it works
 
@@ -30,7 +31,8 @@ Commit this to the repository's `.claude/settings.json`:
   "enabledPlugins": {
     "standard@phocal-engineering": true,
     "verify@phocal-engineering": true,
-    "design@phocal-engineering": true
+    "design@phocal-engineering": true,
+    "vercel@phocal-engineering": true
   }
 }
 ```
@@ -41,6 +43,7 @@ Each contributor then runs once, in the repository:
 claude plugin install standard@phocal-engineering --scope project
 claude plugin install verify@phocal-engineering --scope project
 claude plugin install design@phocal-engineering --scope project   # repositories with a UI
+claude plugin install vercel@phocal-engineering --scope project   # repositories deployed on Vercel
 ```
 
 Then `/standard:apply`, and `/verify:create` once the app runs. A repository whose settings still name the old marketplace, `phocal`, does not load the plugins at all: rename the keys by hand as the 2.2.0 entry in `plugins/standard/CHANGELOG.md` says. From 2.2.0 on, the drift check reports settings that lack the marketplace or use a retired name. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
@@ -87,6 +90,24 @@ Agents default to templated visuals, the wrong easing and components built again
 | `break-ui`        | [Emil Kowalski](https://github.com/emilkowalski/skills)                            | Feeds a component realistic worst-case data (long names and emails, missing fields, counts of 0, 1 and 1,284, non-Latin text) behind a dev-only toggle, and reports each break with its fix |
 
 Claude picks them up on its own when the work matches, or run them as `/design:frontend-design`, `/design:emil-design-eng`, `/design:break-ui`. `break-ui` leaves its worst-case fixture in the repository as a regression case; in a repository with a `verify` skill, a drive can load that fixture to prove the fix in the running app. Emil Kowalski's full set (animation, gestures, layout shift and more) is a separate plugin: `/plugin marketplace add emilkowalski/skills`.
+
+## The `vercel` plugin
+
+We ship on Vercel and build with React and Next.js. The `vercel` plugin bundles all nine skills from Vercel's [agent-skills](https://github.com/vercel-labs/agent-skills), vendored with attribution (MIT; see `plugins/vercel/NOTICE`, and `plugins/vercel/CHANGELOG.md` for the few changes from upstream).
+
+| Skill                           | What it does                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vercel-react-best-practices`   | 70 React and Next.js performance rules in 8 categories, ordered by impact: waterfalls, bundle size, server performance, client data fetching, re-renders                                     |
+| `vercel-composition-patterns`   | Component APIs that scale: compound components, context providers, explicit variants in place of boolean props, React 19 changes                                                             |
+| `vercel-react-view-transitions` | Page, route and shared-element animations with React's View Transition API, including in Next.js                                                                                             |
+| `vercel-react-native-skills`    | React Native and Expo: list performance, animations, native modules                                                                                                                          |
+| `deploy-to-vercel`              | Deploys the current project, as a preview unless production is asked for, and returns the link                                                                                               |
+| `vercel-cli-with-tokens`        | The Vercel CLI with an access token instead of `vercel login`: deploys, environment variables, project setup, as in CI or a cloud session                                                    |
+| `vercel-optimize`               | A cost and performance audit of a deployed project: collects Vercel metrics, usage and config first, then investigates only what they point at, and reports ranked, verified recommendations |
+| `web-design-guidelines`         | Reviews UI code against Vercel's Web Interface Guidelines (accessibility, forms, focus, motion, copy) and reports `file:line` findings                                                       |
+| `writing-guidelines`            | Reviews docs and prose against Vercel's writing guidelines, fetched fresh on each run                                                                                                        |
+
+Claude picks them up on its own when the work matches, or run them as `/vercel:<skill>`. `vercel-optimize` and the deploy skills need the Vercel CLI and a linked project (or a `VERCEL_TOKEN`). `web-design-guidelines` audits against a checklist; for a visual direction or motion taste, the `design` plugin's skills go further.
 
 ## `.claude/standard.json`
 
