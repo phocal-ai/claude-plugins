@@ -21,7 +21,7 @@
     {
       "name": "design",
       "source": "./plugins/design",
-      "description": "Design focus for UI work: frontend-design (Anthropic) for a distinctive visual direction, emil-design-eng (Emil Kowalski) for interaction polish and motion, break-ui (Emil Kowalski) to stress-test components with realistic worst-case data. Vendored with attribution (Apache-2.0 and MIT)",
+      "description": "Design focus for UI work: frontend-design (Anthropic) for a distinctive visual direction, emil-design-eng (Emil Kowalski) for interaction polish and motion, break-ui (Emil Kowalski) to stress-test components with realistic worst-case data, shadcn (shadcn/ui) for shadcn CLI, theming and composition. Vendored with attribution (Apache-2.0 and MIT)",
       "category": "design"
     },
     {

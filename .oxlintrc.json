@@ -5,6 +5,7 @@
   "ignorePatterns": [
     "fixtures/**",
     "plugins/standard/scaffold/**",
+    "plugins/design/skills/**",
     "plugins/vercel/skills/**",
     "plugins/security/skills/**"
   ],

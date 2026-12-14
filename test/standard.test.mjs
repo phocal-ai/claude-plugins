@@ -465,6 +465,29 @@ describe("recommended setup", () => {
     assert.deepEqual(recommendedDrift(repo, withDb), [])
   })
 
+  it("turns on design and the shadcn MCP server for a components.json in a workspace package", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    writeFileSync(join(repo, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n")
+    mkdirSync(join(repo, "packages/ui"), { recursive: true })
+    writeFileSync(join(repo, "packages/ui/package.json"), "{}")
+    writeFileSync(join(repo, "packages/ui/components.json"), "{}")
+    const applies = recommendedFor(repo, standard, {})
+    assert.deepEqual(
+      applies.map(({ name, signals }) => [name, signals]),
+      [
+        ["shadcn", ["file packages/ui/components.json"]],
+        ["security", ["every repository"]]
+      ]
+    )
+    assert.deepEqual(render(standard, applies)[".mcp.json"], {
+      mcpServers: { shadcn: { command: "npx", args: ["shadcn@latest", "mcp"] } }
+    })
+    assert.deepEqual(recommendedDrift(repo, standard), [
+      "recommended.shadcn.enabledPlugins.design@phocal-engineering",
+      "recommended.shadcn.mcp.shadcn"
+    ])
+  })
+
   it("is part of the resolved standard, so the lock carries it", () => {
     assert.ok(resolveStandard(STANDARD, ["base"]).recommended.setups.vercel)
   })

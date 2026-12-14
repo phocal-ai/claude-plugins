@@ -6,6 +6,13 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.7.0 (2026-12-14)
+
+The shadcn MCP server for repositories that use shadcn/ui.
+
+- New setup `shadcn`: a repository with a `components.json` at the root or in a workspace package enables `design@phocal-engineering` (which now bundles the `shadcn` skill, design 1.1.0) and adds the shadcn MCP server to `.mcp.json` as `shadcn` (`npx shadcn@latest mcp`, per [ui.shadcn.com/docs/mcp](https://ui.shadcn.com/docs/mcp)). The server browses, searches and installs items from the registries `components.json` configures.
+- Migration: run `/standard:apply`. A shadcn repository gets the plugin and the `.mcp.json` entry (each contributor approves the server on their next session); others are unchanged. A repository whose `components.json` is not shadcn's records an override on `recommended.shadcn`.
+
 ## 2.6.0 (2026-12-14)
 
 A security setup for every repository, and a security pass in `/standard:review`.

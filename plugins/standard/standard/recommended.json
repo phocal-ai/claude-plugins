@@ -23,6 +23,19 @@
       },
       "plugins": ["design@phocal-engineering"]
     },
+    "shadcn": {
+      "$comment": "Uses shadcn/ui (a components.json at the root or in a workspace package). The design plugin's shadcn skill brings the CLI, theming and composition rules; the shadcn MCP server lets Claude browse, search and install items from the registries in components.json. Command from https://ui.shadcn.com/docs/mcp (Claude Code, .mcp.json).",
+      "when": {
+        "files": ["components.json"]
+      },
+      "plugins": ["design@phocal-engineering"],
+      "mcpServers": {
+        "shadcn": {
+          "command": "npx",
+          "args": ["shadcn@latest", "mcp"]
+        }
+      }
+    },
     "security": {
       "$comment": "Every repository. security-guidance checks code while Claude writes it: pattern warnings on each edit, a diff review at the end of each turn, an agentic review and a search for live keys on each commit. It needs Python 3.8+ and Claude credentials for its model reviews. Ours brings Cloudflare's security-audit skill: the diff review that /standard:review runs at review time, and full audits, threat model drafts and the OSV dependency check on demand. The built-in /security-review is not needed beside them.",
       "when": {

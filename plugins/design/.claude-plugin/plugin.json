@@ -1,12 +1,12 @@
 {
   "name": "design",
-  "version": "1.0.0",
-  "description": "Design focus for UI work: frontend-design (Anthropic, Apache-2.0) for a distinctive visual direction on new or restyled UI, emil-design-eng (Emil Kowalski, MIT) for interaction polish and motion decisions, and break-ui (Emil Kowalski, MIT) to stress-test a component with realistic worst-case data. Vendored from upstream with attribution.",
+  "version": "1.1.0",
+  "description": "Design focus for UI work: frontend-design (Anthropic, Apache-2.0) for a distinctive visual direction on new or restyled UI, emil-design-eng (Emil Kowalski, MIT) for interaction polish and motion decisions, break-ui (Emil Kowalski, MIT) to stress-test a component with realistic worst-case data, and shadcn (shadcn/ui, MIT) for the shadcn CLI, theming and composition in projects with a components.json. Vendored from upstream with attribution.",
   "author": {
     "name": "phocal-ai"
   },
   "homepage": "https://github.com/phocal-ai/claude-plugins",
   "repository": "https://github.com/phocal-ai/claude-plugins",
   "license": "MIT AND Apache-2.0",
-  "keywords": ["design", "ui", "frontend", "animation", "polish", "edge-cases"]
+  "keywords": ["design", "ui", "frontend", "animation", "polish", "edge-cases", "shadcn"]
 }
