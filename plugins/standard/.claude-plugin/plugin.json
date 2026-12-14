@@ -1,6 +1,6 @@
 {
   "name": "standard",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "The phocal-ai engineering standard: oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service and Effect 4 conventions. /standard:new scaffolds a new pnpm and Turborepo monorepo on it, /standard:apply sets a repository up, /standard:drift checks it, /standard:override records a deliberate difference, /standard:review reviews changes against it, /standard:learn turns repeated review comments and reverts into review rules.",
   "author": {
     "name": "phocal-ai"

@@ -6,6 +6,16 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.8.0 (2026-12-14)
+
+UI SDK is the primitive layer for new UI, and the drift check lists Radix as information.
+
+- `/standard:new`: `packages/ui` (the `react` profile) depends on [UI SDK](https://ui-sdk.dev) (`@ui-sdk/core` and `@ui-sdk/react`, pinned to `0.1.0-beta.25`, Vercel Labs, Apache-2.0, beta) and ships a starter `Button` that wraps UI SDK's, with a server-rendering test; `apps/web` (the `next` profile) imports `@ui-sdk/core/layer.css` first in `globals.css` and renders the `Button` as a link. The scaffold fixture's gate passes on it; with `tailwind`, `globals.css` also sources `packages/ui/src` so the starter's classes reach the CSS.
+- New setup `ui-sdk`: a repository that depends on any `@ui-sdk/` package enables `design@phocal-engineering`, which now bundles the `ui-sdk` skill (design 1.2.0). UI SDK's Agent Bridge (`createAgent`, WebMCP through `registerTools`) is a library API in the app, not an MCP server, so the setup adds nothing to `.mcp.json`.
+- `recommended.json` dependencies ending in `*` match by prefix (`@ui-sdk/*`), and the signal names each package that matched.
+- New `advisories` in `recommended.json`, with the same `when` signals as a setup: the check lists each that applies as `INFO advisory.<name>` (`info` in `--json`), never as drift, so it never fails the gate; an override on `advisory.<name>` silences it. The first is `advisory.radix`, for `radix-ui` or any `@radix-ui/` package: the target for existing Radix code is Base UI, moved with the design plugin's `migrate-radix-to-base` skill when the owners decide; new UI uses UI SDK.
+- Migration: run `/standard:apply`. Nothing changes for most repositories. A repository on UI SDK gets the design plugin if it lacks it. A Radix repository sees an `INFO` line and keeps passing; its owners decide when to move to Base UI, or record an override on `advisory.radix` to stay. Existing UI code is never migrated by the standard.
+
 ## 2.7.0 (2026-12-14)
 
 The shadcn MCP server for repositories that use shadcn/ui.

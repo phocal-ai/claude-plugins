@@ -488,6 +488,47 @@ describe("recommended setup", () => {
     ])
   })
 
+  it("turns on design for a dependency on any @ui-sdk/ package, matched by prefix", () => {
+    const { repo, standard } = conformingRepo(["base", "node"])
+    writeFileSync(join(repo, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n")
+    mkdirSync(join(repo, "packages/ui"), { recursive: true })
+    writeFileSync(
+      join(repo, "packages/ui/package.json"),
+      JSON.stringify({ dependencies: { "@ui-sdk/core": "0.1.0-beta.25", "@ui-sdk/react": "0.1.0-beta.25" } })
+    )
+    const applies = recommendedFor(repo, standard, {})
+    assert.deepEqual(
+      applies.map(({ name, signals }) => [name, signals]),
+      [
+        ["ui-sdk", ["dependency @ui-sdk/core", "dependency @ui-sdk/react"]],
+        ["security", ["every repository"]]
+      ]
+    )
+    assert.deepEqual(recommendedDrift(repo, standard), ["recommended.ui-sdk.enabledPlugins.design@phocal-engineering"])
+  })
+
+  it("lists Radix as information, never as drift, and an override silences it", () => {
+    const { repo, standard } = conformingRepo(["base", "node"], (files) => ({
+      ...files,
+      "package.json": { ...files["package.json"], dependencies: { "@radix-ui/react-dialog": "^1.1.0" } }
+    }))
+    const result = compare(repo, standard, {})
+    assert.deepEqual(result.drift, [])
+    assert.deepEqual(
+      result.info.map((f) => [f.path, f.actual]),
+      [["advisory.radix", "dependency @radix-ui/react-dialog"]]
+    )
+    assert.match(result.info[0].expected, /Base UI/)
+    const overrides = [{ path: "advisory.radix", reason: "Moving after the launch" }]
+    const silenced = compare(repo, standard, { overrides })
+    assert.deepEqual(silenced.info, [])
+    assert.deepEqual(
+      silenced.overridden.map((f) => f.path),
+      ["advisory.radix"]
+    )
+    assert.deepEqual(silenced.unused, [])
+  })
+
   it("is part of the resolved standard, so the lock carries it", () => {
     assert.ok(resolveStandard(STANDARD, ["base"]).recommended.setups.vercel)
   })

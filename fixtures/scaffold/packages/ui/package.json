@@ -3,16 +3,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./Badge": "./src/Badge.tsx"
+    "./Badge": "./src/Badge.tsx",
+    "./Button": "./src/Button.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "react": "^19.2.0"
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0"
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0"
   }
 }

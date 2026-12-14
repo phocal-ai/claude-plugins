@@ -1,4 +1,4 @@
-This plugin bundles four skills from other authors, each used under its own license. Changes from the originals
+This plugin bundles six skills from other authors, each used under its own license. Changes from the originals
 are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
 
 skills/frontend-design
@@ -34,10 +34,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-skills/shadcn
-  From shadcn/ui, https://github.com/shadcn-ui/ui/tree/main/skills/shadcn
-  (commit c666d3cf934de461faf5ebfb24717cf06ab3bbd5, 2026-12-08). Every file of the skill is copied; only SKILL.md
-  is changed. Licensed under the license below.
+skills/ui-sdk
+  From Vercel Labs' UI SDK, https://github.com/vercel-labs/ui/tree/main/packages/core/skills/ui-sdk
+  (commit 21c25165af8272747d029c06a98a1269ea0db729, 2026-12-14). Every file of the skill is copied; only SKILL.md
+  is changed. Licensed under the Apache License, Version 2.0. The full license is in skills/ui-sdk/LICENSE.txt.
+  Copyright 2026 Vercel, Inc.
+
+skills/shadcn, skills/migrate-radix-to-base
+  From shadcn/ui, https://github.com/shadcn-ui/ui/tree/main/skills
+  (commit c666d3cf934de461faf5ebfb24717cf06ab3bbd5, 2026-12-08). Every file of both skills is copied; only
+  skills/shadcn/SKILL.md is changed. Licensed under the license below.
 
 MIT License
 
