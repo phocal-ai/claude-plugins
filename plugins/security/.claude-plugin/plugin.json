@@ -1,0 +1,12 @@
+{
+  "name": "security",
+  "version": "1.0.0",
+  "description": "Security focus: Cloudflare's security-audit skill for security questions, a per-change diff review built for CI and used by /standard:review, a full codebase audit that writes a baseline, a threat model draft, and a dependency check against OSV advisories. Vendored from cloudflare/security-audit-skill (MIT) with attribution.",
+  "author": {
+    "name": "phocal-ai"
+  },
+  "homepage": "https://github.com/phocal-ai/claude-plugins",
+  "repository": "https://github.com/phocal-ai/claude-plugins",
+  "license": "MIT",
+  "keywords": ["security", "audit", "threat-model", "diff-review", "sarif", "osv", "dependencies"]
+}

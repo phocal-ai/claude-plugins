@@ -94,10 +94,14 @@ describe("scaffold", () => {
     assert.equal(settings.env.VERCEL_PLUGIN_TELEMETRY, "off")
   })
 
-  it("writes no recommended setup for a library with no signal", () => {
+  it("writes only the security setup for a library with no other signal", () => {
     const { dir } = scaffolded(["effect"])
     const settings = readJson(join(dir, ".claude/settings.json"))
-    assert.deepEqual(Object.keys(settings.enabledPlugins), ["standard@phocal-engineering"])
+    assert.deepEqual(Object.keys(settings.enabledPlugins), [
+      "standard@phocal-engineering",
+      "security-guidance@claude-plugins-official",
+      "security@phocal-engineering"
+    ])
     assert.equal(settings.env, undefined)
   })
 

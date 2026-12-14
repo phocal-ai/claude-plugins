@@ -6,6 +6,16 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.6.0 (2026-12-14)
+
+A security setup for every repository, and a security pass in `/standard:review`.
+
+- `recommended.json` gains `when.always`, for a setup every repository gets (signal `every repository`).
+- New setup `security` (every repository): enables `security-guidance@claude-plugins-official` (Anthropic; pattern warnings on each edit, a diff review at the end of each turn, an agentic review and a live-key search on each commit; needs Python 3.8+ and Claude credentials) and `security@phocal-engineering` (Cloudflare's security-audit skill: diff review, full audit, threat model draft, OSV dependency check), and adds the `claude-plugins-official` marketplace.
+- New setup `security-triage`: a repository with `.github/workflows/codeql.yml`, `.github/codeql/`, `.semgrep.yml`, `.semgrep/` or `.snyk`, or listed by name, enables `claude-security@claude-plugins-official` (Anthropic, beta) to triage its scanners' SARIF. Its GitHub Action is never added by the standard; owners add it by hand from the plugin's `CI.md`.
+- `/standard:review`: new step 8, a security pass with the `security` plugin's diff review against the repository's threat model and, when given, the last audit's baseline. `review.security` in `.claude/standard.json` sets the mode: `"observe"` (default, `--fail-on never`: findings are listed in their own section and never block), `"enforce"` (`--fail-on high`; upstream advises against its optional second check at that level), or `false`. It replaces the built-in `/security-review`, so the two never report the same diff twice.
+- Migration: run `/standard:apply`. Every repository gets the two security plugins (each contributor accepts them on their next session); one with a SARIF scanner also gets `claude-security`. A repository whose contributors cannot run the security-guidance hooks (no Python) records an override on `recommended.security`. Leave `review.security` unset (observe) until the owners have written a threat model and read a few weeks of findings.
+
 ## 2.5.0 (2026-12-14)
 
 A recommended Claude Code setup for what a repository is, starting with Vercel and UI repositories.

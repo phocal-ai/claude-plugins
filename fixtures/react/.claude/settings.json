@@ -6,11 +6,20 @@
         "repo": "phocal-ai/claude-plugins"
       },
       "autoUpdate": true
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {
     "standard@phocal-engineering": true,
-    "design@phocal-engineering": true
+    "design@phocal-engineering": true,
+    "security-guidance@claude-plugins-official": true,
+    "security@phocal-engineering": true
   },
   "permissions": {
     "deny": [

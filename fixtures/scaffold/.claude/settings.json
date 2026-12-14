@@ -19,7 +19,9 @@
     "standard@phocal-engineering": true,
     "vercel@claude-plugins-official": true,
     "vercel@phocal-engineering": true,
-    "design@phocal-engineering": true
+    "design@phocal-engineering": true,
+    "security-guidance@claude-plugins-official": true,
+    "security@phocal-engineering": true
   },
   "permissions": {
     "deny": [
