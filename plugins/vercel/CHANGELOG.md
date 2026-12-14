@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-14)
+
+- Adds `turborepo` from Vercel's [turborepo](https://github.com/vercel/turborepo/tree/main/skills/turborepo) repository (MIT), vendored unchanged at commit `cb57649` (see `NOTICE`). It points Claude at the docs that ship inside the installed `turbo` package, so its guidance matches the repository's Turborepo version.
+
 ## 1.0.0 (2026-12-14)
 
 First version. All nine skills in Vercel's [agent-skills](https://github.com/vercel-labs/agent-skills) (MIT), vendored at commit `18e8440` (see `NOTICE`):
@@ -19,4 +23,4 @@ Changes from upstream:
 
 The vendored skills are excluded from oxfmt and oxlint so they stay diffable against upstream.
 
-To update from upstream: copy each upstream skill over the vendored one (into its renamed directory), reapply the changes above, record the new commit in `NOTICE`, and add an entry here.
+To update from upstream: copy each upstream skill over the vendored one (into its renamed directory), reapply the changes above, record the new commit in `NOTICE`, and add an entry here. `turborepo` comes from `vercel/turborepo` (`skills/turborepo`), not agent-skills: update it from there and record its commit separately.

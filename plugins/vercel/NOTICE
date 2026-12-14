@@ -1,7 +1,8 @@
-This plugin bundles the skills in Vercel's agent-skills repository, used under its MIT license. Changes from the
-originals are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
+This plugin bundles the skills in Vercel's agent-skills repository and the turborepo skill from Vercel's turborepo
+repository, each used under its MIT license. Changes from the originals are listed in CHANGELOG.md, and each
+changed SKILL.md says so in a comment below its frontmatter.
 
-skills/*
+skills/* except skills/turborepo
   From https://github.com/vercel-labs/agent-skills/tree/main/skills
   (commit 18e8440f8e9eebe072fe1617bf19af957e942a97, 2026-12-11). Every file of each skill is copied; only the
   SKILL.md files listed in CHANGELOG.md are changed. Each skill's directory is named after the skill's own name,
@@ -13,6 +14,11 @@ skills/*
 skills/web-design-guidelines/references/command.md
   Upstream's own pinned snapshot of https://github.com/vercel-labs/web-interface-guidelines
   (commit 434b7f91364665f2f733b310ec54809bf8f37937), as recorded in that skill's SKILL.md.
+
+skills/turborepo
+  From https://github.com/vercel/turborepo/tree/main/skills/turborepo
+  (commit cb576491ca256152ec1e7c19418927f317036036, 2026-12-14). Copied unchanged. That repository's LICENSE is the
+  MIT License below with the notice "Copyright (c) 2026 Vercel, Inc".
 
 MIT License
 
