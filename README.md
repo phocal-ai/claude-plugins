@@ -27,14 +27,19 @@ Commit this to the repository's `.claude/settings.json`:
 ```json
 {
   "extraKnownMarketplaces": {
-    "phocal-engineering": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
+    "phocal-engineering": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true },
+    "claude-plugins-official": {
+      "source": { "source": "github", "repo": "anthropics/claude-plugins-official" },
+      "autoUpdate": true
+    }
   },
   "enabledPlugins": {
     "standard@phocal-engineering": true,
     "verify@phocal-engineering": true,
     "design@phocal-engineering": true,
     "vercel@phocal-engineering": true,
-    "security@phocal-engineering": true
+    "security@phocal-engineering": true,
+    "security-guidance@claude-plugins-official": true
   }
 }
 ```
@@ -47,6 +52,7 @@ claude plugin install verify@phocal-engineering --scope project
 claude plugin install design@phocal-engineering --scope project   # repositories with a UI
 claude plugin install vercel@phocal-engineering --scope project   # repositories deployed on Vercel
 claude plugin install security@phocal-engineering --scope project
+claude plugin install security-guidance@claude-plugins-official --scope project
 ```
 
 You rarely write the `design`, `vercel` and `security` lines yourself: the standard's recommended setup (`plugins/standard/standard/recommended.json`) maps what a repository is to the plugins, settings `env` and MCP servers it should turn on, and `/standard:apply` and `/standard:new` write them. A repository that deploys to Vercel (a `vercel.json` or `vercel.ts` at the root or in a workspace package, or the `next` profile) gets the official `vercel@claude-plugins-official` (Vercel product skills, `/deploy`, `/env`, `/status` and the Vercel MCP server) and ours, `vercel@phocal-engineering` (coding guidance and Turborepo), with the official plugin's telemetry off (`VERCEL_PLUGIN_TELEMETRY=off`). A repository with the `react`, `next` or `tailwind` profile gets `design@phocal-engineering`. Every repository gets the security setup, Anthropic's `security-guidance@claude-plugins-official` and our `security@phocal-engineering`, and one with a scanner that writes SARIF (a `.github/workflows/codeql.yml`, `.github/codeql/`, `.semgrep.yml`, `.semgrep/` or `.snyk`, or `"security-triage"` listed in `.claude/standard.json`) also gets `claude-security@claude-plugins-official` (see [Security](#security)). `node .claude/standard.mjs recommended` lists what applies and why, and the drift check reports what is missing.

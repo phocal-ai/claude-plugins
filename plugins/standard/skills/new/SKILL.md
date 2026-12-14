@@ -27,7 +27,7 @@ What each profile adds:
 
 A core package always comes with `node`, and `next` always with `react`; the scaffold adds them and says so.
 
-The scaffold also writes the recommended setup for those profiles (`${CLAUDE_PLUGIN_ROOT}/standard/recommended.json`): with `next`, both Vercel plugins (`vercel@claude-plugins-official` and `vercel@phocal-engineering`) with `VERCEL_PLUGIN_TELEMETRY` off; with `react`, `next` or `tailwind`, `design@phocal-engineering`. A `next` app that will not deploy to Vercel records `/standard:override` on `recommended.vercel` after the scaffold.
+The scaffold also writes the recommended setup for those profiles (`${CLAUDE_PLUGIN_ROOT}/standard/recommended.json`): with `next`, both Vercel plugins (`vercel@claude-plugins-official` and `vercel@phocal-engineering`) with `VERCEL_PLUGIN_TELEMETRY` off; with `react`, `next` or `tailwind`, `design@phocal-engineering`; always, the security setup (`security-guidance@claude-plugins-official` and `security@phocal-engineering`), so every scaffold also adds the `claude-plugins-official` marketplace. A `next` app that will not deploy to Vercel records `/standard:override` on `recommended.vercel` after the scaffold.
 
 ## 2. Scaffold
 
