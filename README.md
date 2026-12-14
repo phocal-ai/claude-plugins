@@ -107,7 +107,7 @@ We ship on Vercel and build with React and Next.js. The `vercel` plugin bundles 
 | `web-design-guidelines`         | Reviews UI code against Vercel's Web Interface Guidelines (accessibility, forms, focus, motion, copy) and reports `file:line` findings                                                       |
 | `writing-guidelines`            | Reviews docs and prose against Vercel's writing guidelines, fetched fresh on each run                                                                                                        |
 
-Claude picks them up on its own when the work matches, or run them as `/vercel:<skill>`. `vercel-optimize` and the deploy skills need the Vercel CLI and a linked project (or a `VERCEL_TOKEN`). `web-design-guidelines` audits against a checklist; for a visual direction or motion taste, the `design` plugin's skills go further.
+Claude picks them up on its own when the work matches, or run them as `/vercel:<skill>`. `vercel-optimize` needs the Vercel CLI, a logged-in session and a linked project; `vercel-cli-with-tokens` works from a `VERCEL_TOKEN` instead; `deploy-to-vercel` links the project itself when it can. `web-design-guidelines` audits against a checklist; for a visual direction or motion taste, the `design` plugin's skills go further.
 
 ## `.claude/standard.json`
 
