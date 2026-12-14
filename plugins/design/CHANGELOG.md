@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 (2026-12-14)
+
+Layout shift, a polish pass and a declutter pass.
+
+- New skill `fix-layout-shift` (with `CATALOG.md`) from Emil Kowalski's [skills](https://github.com/emilkowalski/skills) (MIT), at the commit the plugin already pins ([`8660ace`](https://github.com/emilkowalski/skills/commit/8660acef2380863cd8a6f40febd208e4f396d0d2)): loads every page cold on a throttled network at phone and desktop widths with a Playwright harness, records each layout shift on load and after interaction, fixes the cause and proves it with before and after video.
+- New skill `polish-pass`, phocal-ai's own: goes through a working page at five device sizes with touch, on a slow network and with the keyboard only, sizes loading skeletons to the measured content, fixes what is broken at its source and reports each fix with before and after screenshots.
+- New skill `declutter`, phocal-ai's own: inventories a screen against its one job, proposes what to cut or merge and stops for approval, then re-spaces what remains on the project's spacing, type and color tokens (a 4px spacing scale, four to six type steps and at most five color tokens when the project has none).
+- `polish-pass` and `declutter` take ideas from the prompts collected at [aiforui.dev/prompts](https://aiforui.dev/prompts) (polish at several widths, keyboard only, sizing skeletons to the real UI, cutting extra words and agent clutter, rebuilding on a scale). They are written from scratch; no text is copied.
+
+Changes from upstream:
+
+- `fix-layout-shift`: the description adds "from Emil's full plugin" after `animation-performance`, which this plugin does not bundle. `SKILL.md` carries the "modified" comment below its frontmatter.
+
 ## 1.3.0 (2026-12-14)
 
 Three more skills from Emil Kowalski's [skills](https://github.com/emilkowalski/skills) (MIT), at the same commit as `emil-design-eng` and `break-ui` ([`8660ace`](https://github.com/emilkowalski/skills/commit/8660acef2380863cd8a6f40febd208e4f396d0d2)). Each runs only when invoked, as upstream sets it (`disable-model-invocation`).

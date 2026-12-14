@@ -1,12 +1,24 @@
 {
   "name": "design",
-  "version": "1.3.0",
-  "description": "Design focus for UI work: frontend-design (Anthropic, Apache-2.0) for a distinctive visual direction on new or restyled UI, emil-design-eng (Emil Kowalski, MIT) for interaction polish and motion decisions, break-ui (Emil Kowalski, MIT) to stress-test a component with realistic worst-case data, prototype, review-animations and learn-taste (Emil Kowalski, MIT) to compare live variants of a component, review motion with an approve-or-block verdict and turn design corrections into DESIGN.md rules, ui-sdk (Vercel Labs, Apache-2.0), the default primitive layer for new UI, with agent-ready interfaces through its Agent Bridge, shadcn (shadcn/ui, MIT) for the shadcn CLI, theming and composition in projects with a components.json, and migrate-radix-to-base (shadcn/ui, MIT) to move Radix projects to Base UI. Vendored from upstream with attribution.",
+  "version": "1.4.0",
+  "description": "Design focus for UI work: frontend-design (Anthropic, Apache-2.0) for a distinctive visual direction on new or restyled UI, emil-design-eng (Emil Kowalski, MIT) for interaction polish and motion decisions, break-ui (Emil Kowalski, MIT) to stress-test a component with realistic worst-case data, prototype, review-animations, learn-taste and fix-layout-shift (Emil Kowalski, MIT) to compare live variants of a component, review motion with an approve-or-block verdict, turn design corrections into DESIGN.md rules and find and fix layout shift, polish-pass and declutter (phocal-ai's own) to polish working UI across devices, slow networks and the keyboard and to cut and re-space a cluttered screen, ui-sdk (Vercel Labs, Apache-2.0), the default primitive layer for new UI, with agent-ready interfaces through its Agent Bridge, shadcn (shadcn/ui, MIT) for the shadcn CLI, theming and composition in projects with a components.json, and migrate-radix-to-base (shadcn/ui, MIT) to move Radix projects to Base UI. Ten vendored from upstream with attribution; two are phocal-ai's own.",
   "author": {
     "name": "phocal-ai"
   },
   "homepage": "https://github.com/phocal-ai/claude-plugins",
   "repository": "https://github.com/phocal-ai/claude-plugins",
   "license": "MIT AND Apache-2.0",
-  "keywords": ["design", "ui", "frontend", "animation", "polish", "edge-cases", "shadcn", "ui-sdk", "base-ui"]
+  "keywords": [
+    "design",
+    "ui",
+    "frontend",
+    "animation",
+    "polish",
+    "edge-cases",
+    "shadcn",
+    "ui-sdk",
+    "base-ui",
+    "layout-shift",
+    "accessibility"
+  ]
 }

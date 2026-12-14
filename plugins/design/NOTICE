@@ -1,5 +1,6 @@
-This plugin bundles nine skills from other authors, each used under its own license. Changes from the originals
-are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter.
+This plugin bundles ten skills from other authors, each used under its own license. Changes from the originals
+are listed in CHANGELOG.md, and each changed SKILL.md says so in a comment below its frontmatter. skills/polish-pass and skills/declutter are
+phocal-ai's own, under the repository's license (LICENSE at the root).
 
 skills/frontend-design
   From Anthropic's skills repository, https://github.com/anthropics/skills/tree/main/skills/frontend-design
@@ -7,10 +8,12 @@ skills/frontend-design
   Licensed under the Apache License, Version 2.0. The full license is in skills/frontend-design/LICENSE.txt.
   Copyright Anthropic, PBC.
 
-skills/emil-design-eng, skills/break-ui, skills/prototype, skills/review-animations, skills/learn-taste
+skills/emil-design-eng, skills/break-ui, skills/prototype, skills/review-animations, skills/learn-taste,
+skills/fix-layout-shift
   From Emil Kowalski's skills repository, https://github.com/emilkowalski/skills
   (commit 8660acef2380863cd8a6f40febd208e4f396d0d2, 2026-12-13). skills/break-ui (with CATALOG.md), skills/prototype/PICKER.md
   and skills/review-animations/STANDARDS.md are copied unchanged, except STANDARDS.md's pointer to choreograph.
+  skills/fix-layout-shift/CATALOG.md is copied unchanged.
   Licensed under the license below.
 
 MIT License
