@@ -1,9 +1,10 @@
 # claude-plugins
 
-Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with two plugins:
+Claude Code plugins for phocal-ai repositories. One marketplace, `phocal-engineering` (named `phocal` before standard 2.2.0), with three plugins:
 
 - **`standard`**: the engineering standard every repository follows (oxlint, oxfmt, TypeScript 7 with tsgo, the Effect language service, Effect 4 conventions) and the tools to apply it and keep it.
 - **`verify`**: proof in the running app. It generates each repository's own `verify` skill, which launches the app, drives it the way a user does and keeps the evidence, and keeps that skill honest as the app changes.
+- **`design`**: a design focus for UI work, built from three upstream skills: Anthropic's `frontend-design`, and Emil Kowalski's `emil-design-eng` and `break-ui`.
 
 ## How it works
 
@@ -26,7 +27,11 @@ Commit this to the repository's `.claude/settings.json`:
   "extraKnownMarketplaces": {
     "phocal-engineering": { "source": { "source": "github", "repo": "phocal-ai/claude-plugins" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "standard@phocal-engineering": true, "verify@phocal-engineering": true }
+  "enabledPlugins": {
+    "standard@phocal-engineering": true,
+    "verify@phocal-engineering": true,
+    "design@phocal-engineering": true
+  }
 }
 ```
 
@@ -35,6 +40,7 @@ Each contributor then runs once, in the repository:
 ```bash
 claude plugin install standard@phocal-engineering --scope project
 claude plugin install verify@phocal-engineering --scope project
+claude plugin install design@phocal-engineering --scope project   # repositories with a UI
 ```
 
 Then `/standard:apply`, and `/verify:create` once the app runs. A repository whose settings still name the old marketplace, `phocal`, does not load the plugins at all: rename the keys by hand as the 2.2.0 entry in `plugins/standard/CHANGELOG.md` says. From 2.2.0 on, the drift check reports settings that lack the marketplace or use a retired name. For cloud sessions, an owner adds the same two keys to the organization's server-managed settings in the claude.ai admin console (Organization settings > Claude Code > Managed settings).
@@ -69,6 +75,18 @@ A passing gate says the code compiles, lints and passes its tests. It does not s
 | `/verify:maintain` | Reads every mapped feature from source, drives every one live, and opens at most one PR that corrects the skill, adding fault journeys and invariant links the map lacks. Flags runs over twice their time budget. Reports broken features, never touches product code                                                                                                                                                                                    |
 
 The generated `verify` skill is committed with the repository, so it works without this plugin. Its name is the one Claude Code looks for: a project skill named `verify` replaces the bundled `/verify`, and Claude Code's commit instructions have Claude run it before each commit that changes more than docs or tests. With the `standard` plugin, the Stop hook names it in the proof bar and `/standard:review` drives the features a change touches.
+
+## The `design` plugin
+
+Agents default to templated visuals, the wrong easing and components built against kind demo data. The `design` plugin bundles three skills that push against each, vendored from upstream with attribution (see `plugins/design/NOTICE`; `frontend-design` is Apache-2.0, Emil Kowalski's skills are MIT).
+
+| Skill             | From                                                                               | What it does                                                                                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend-design` | [Anthropic](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | A distinctive visual direction for a new or restyled page, app or component: a token plan (color, type, layout) checked against the generic defaults before any code, then a self-critique  |
+| `emil-design-eng` | [Emil Kowalski](https://github.com/emilkowalski/skills)                            | Interaction polish and motion decisions: whether to animate at all, easing and duration, press and hover states, popover origin, springs, and a review table of common mistakes             |
+| `break-ui`        | [Emil Kowalski](https://github.com/emilkowalski/skills)                            | Feeds a component realistic worst-case data (long names and emails, missing fields, counts of 0, 1 and 1,284, non-Latin text) behind a dev-only toggle, and reports each break with its fix |
+
+Claude picks them up on its own when the work matches, or run them as `/design:frontend-design`, `/design:emil-design-eng`, `/design:break-ui`. `break-ui` leaves its worst-case fixture in the repository as a regression case; in a repository with a `verify` skill, a drive can load that fixture to prove the fix in the running app. Emil Kowalski's full set (animation, gestures, layout shift and more) is a separate plugin: `/plugin marketplace add emilkowalski/skills`.
 
 ## `.claude/standard.json`
 
