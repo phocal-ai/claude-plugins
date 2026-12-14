@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (2026-12-14)
+
+UI SDK becomes the default primitive layer for new UI, and Radix projects get a way to Base UI.
+
+- New skill `ui-sdk` from [Vercel Labs' UI SDK](https://github.com/vercel-labs/ui/tree/main/packages/core/skills/ui-sdk) (Apache-2.0), at commit [`21c2516`](https://github.com/vercel-labs/ui/commit/21c25165af8272747d029c06a98a1269ea0db729), with the repository's `LICENSE` as `LICENSE.txt`: building interfaces from UI SDK's headless components in React, Vue, Svelte, Solid or web components, building missing components from `@ui-sdk/core`, making an interface agent-ready through the Agent Bridge (`createAgent`, agent tools, WebMCP) and testing it. UI SDK is in beta (`0.1.0-beta.25` today).
+- New skill `migrate-radix-to-base` from [shadcn/ui](https://github.com/shadcn-ui/ui/tree/main/skills/migrate-radix-to-base) (MIT), at the same commit as `shadcn` ([`c666d3c`](https://github.com/shadcn-ui/ui/commit/c666d3cf934de461faf5ebfb24717cf06ab3bbd5)), copied unchanged: migrates shadcn wrappers and hand-rolled Radix compositions to Base UI, component by component.
+- The phocal-ai default: a new repository or a new component in a project with no primitive library uses UI SDK (`--base ui-sdk` in shadcn). A project on Base UI or React Aria keeps it. A Radix project moves to Base UI, not UI SDK, only when the person asks. Nothing migrates on its own.
+
+Changes from upstream:
+
+- `ui-sdk`: the description says "Use when" where upstream says "Use whenever", so the shipped-skills check in CI passes, and adds the phocal-ai default to when it applies. A "phocal-ai default" section before "Read first" states the default. `SKILL.md` carries the "modified" comment below its frontmatter.
+- `shadcn`: a "phocal-ai base" section after the introduction makes `--base ui-sdk` the base for new projects where upstream picks `base`, keeps existing projects on their base, and points Radix projects at `migrate-radix-to-base`. The "modified" comment now names it.
+
 ## 1.1.0 (2026-12-14)
 
 New skill `shadcn` from [shadcn/ui](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) (MIT), at commit [`c666d3c`](https://github.com/shadcn-ui/ui/commit/c666d3cf934de461faf5ebfb24717cf06ab3bbd5): the shadcn CLI, theming, composition rules, registries and the shadcn MCP server, for any project with a `components.json`. Every file of the upstream skill is copied (rules, references, showcase assets, the coverage script, upstream's evals and its `agents/openai.yml`). When it loads, the skill runs `npx shadcn@latest info --json` to read the project's config, as upstream does; it is not user-invocable, so Claude loads it only for shadcn work. Its upstream `allowed-tools` line pre-approves `shadcn@latest` commands through npx, pnpm dlx and bunx while it is active, including `add` and `init`, which write files and install dependencies; it is kept as upstream wrote it.

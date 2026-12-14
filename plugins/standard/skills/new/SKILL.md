@@ -21,13 +21,15 @@ What each profile adds:
 | Profiles                  | Packages                                                                          |
 | ------------------------- | --------------------------------------------------------------------------------- |
 | `effect`, `node`, or none | `packages/core`: a library Node runs from `.ts` (an Effect service with `effect`) |
-| `react`                   | `packages/ui`: a React component library                                          |
+| `react`                   | `packages/ui`: a React component library on UI SDK (`@ui-sdk/react`, beta)        |
 | `next` (brings `react`)   | `apps/web`: a Next.js app that uses `@<name>/ui`                                  |
 | `tailwind` with `next`    | Tailwind CSS in `apps/web`; oxfmt sorts class lists either way                    |
 
 A core package always comes with `node`, and `next` always with `react`; the scaffold adds them and says so.
 
-The scaffold also writes the recommended setup for those profiles (`${CLAUDE_PLUGIN_ROOT}/standard/recommended.json`): with `next`, both Vercel plugins (`vercel@claude-plugins-official` and `vercel@phocal-engineering`) with `VERCEL_PLUGIN_TELEMETRY` off; with `react`, `next` or `tailwind`, `design@phocal-engineering`; always, the security setup (`security-guidance@claude-plugins-official` and `security@phocal-engineering`), so every scaffold also adds the `claude-plugins-official` marketplace. A `next` app that will not deploy to Vercel records `/standard:override` on `recommended.vercel` after the scaffold.
+UI SDK (Vercel Labs' headless components) is the primitive layer for new UI. `packages/ui` depends on `@ui-sdk/core` and `@ui-sdk/react` at one exact beta version, and its starter `Button` wraps UI SDK's; `apps/web` imports `@ui-sdk/core/layer.css` first in its global stylesheet. Build further components from UI SDK with the design plugin's `ui-sdk` skill. For shadcn/ui on top, run `npx shadcn@latest init --base ui-sdk` in `packages/ui` (the design plugin's `shadcn` skill). Use another primitive library only when the person asks for it.
+
+The scaffold also writes the recommended setup for those profiles (`${CLAUDE_PLUGIN_ROOT}/standard/recommended.json`): with `next`, both Vercel plugins (`vercel@claude-plugins-official` and `vercel@phocal-engineering`) with `VERCEL_PLUGIN_TELEMETRY` off; with `react`, `next` or `tailwind`, `design@phocal-engineering` (the `ui-sdk` setup asks for it too, from the `@ui-sdk/*` dependencies); always, the security setup (`security-guidance@claude-plugins-official` and `security@phocal-engineering`), so every scaffold also adds the `claude-plugins-official` marketplace. A `next` app that will not deploy to Vercel records `/standard:override` on `recommended.vercel` after the scaffold.
 
 ## 2. Scaffold
 
@@ -47,7 +49,7 @@ pnpm format
 git add -A && git commit -m "Scaffold <name> on the phocal-ai standard <version>"
 ```
 
-The starters pin the versions the plugin's fixtures prove (for example `effect`, which must stay within what `@effect/tsgo` supports). Raise them later as their own change, not here.
+The starters pin the versions the plugin's fixtures prove (for example `effect`, which must stay within what `@effect/tsgo` supports, and UI SDK's exact beta). Raise them later as their own change, not here.
 
 ## 4. Vendor the Effect source (`effect` profile)
 
@@ -69,7 +71,7 @@ It runs the format check, the standard's drift check, then lint, typecheck and t
 
 ## 6. Hand over
 
-Tell the person the directory, the profiles, the packages and the commits, and that the starter code (`Greeter`, `greet`, `Badge`, the page) is there to be replaced. Next steps they may want:
+Tell the person the directory, the profiles, the packages and the commits, and that the starter code (`Greeter`, `greet`, `Badge`, `Button`, the page) is there to be replaced. Next steps they may want:
 
 - A GitHub repository: only when they ask, `gh repo create <owner>/<name> --private --source . --push`.
 - Each contributor runs `claude plugin install standard@phocal-engineering --scope project` once, and the same for each other plugin `.claude/settings.json` enables; the settings already enable them.

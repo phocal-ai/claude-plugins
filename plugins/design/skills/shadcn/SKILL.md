@@ -5,11 +5,19 @@ user-invocable: false
 allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(bunx --bun shadcn@latest *)
 ---
 
-<!-- Modified by phocal-ai: the description says "Use when" instead of "Applies when". Changes are listed in CHANGELOG.md at the plugin root. -->
+<!-- Modified by phocal-ai: the description says "Use when" instead of "Applies when", and the "phocal-ai base" section is ours. Changes are listed in CHANGELOG.md at the plugin root. -->
 
 # shadcn/ui
 
 A framework for building ui, components and design systems. Components are added as source code to the user's project via the CLI.
+
+## phocal-ai base
+
+This section overrides the base this skill and [design-system.md](./design-system.md) pick by default.
+
+- **New projects use `--base ui-sdk`.** Where the steps below pass `--base base`, or a `base-*` preset like `base-nova`, pass `--base ui-sdk` with the style name instead (`--base ui-sdk --preset nova`). Pass `base` or `radix` only when the person asks for it. Then read [rules/ui-sdk.md](./rules/ui-sdk.md), and the `ui-sdk` skill for agent-ready interfaces and tests. UI SDK is in beta.
+- **Existing projects keep their base.** Check `base` in `npx shadcn@latest info --json` and follow it. Never switch a project's base on your own.
+- **Radix projects move to Base UI**, not UI SDK, and only when the person asks: the `migrate-radix-to-base` skill does it, component by component. `/standard:drift` lists Radix as information, not drift.
 
 > **IMPORTANT:** Run all CLI commands using the project's package runner: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or `bunx --bun shadcn@latest` — based on the project's `packageManager`. Examples below use `npx shadcn@latest` but substitute the correct runner for the project.
 
