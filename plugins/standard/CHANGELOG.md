@@ -6,6 +6,15 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.10.0 (2026-12-14)
+
+Tool minimums raised to the newest releases on npm.
+
+- `oxlint` ^1.96.0 → ^1.98.0
+- `oxfmt` ^0.75.0 → ^0.83.0
+- `@effect/tsgo` ~0.76.0 → ~0.78.0
+- Migration: `/standard:apply` raises the ranges and installs; fix what the new versions report, or record an override.
+
 ## 2.9.0 (2026-12-14)
 
 A seeded `DESIGN.md` for repositories with a UI.
