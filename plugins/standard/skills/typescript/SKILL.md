@@ -26,6 +26,8 @@ A type records where a value came from and what has been checked about it. Keep 
 
 ## Property tests
 
+What to test and how much is in the `testing` skill. This section and the next are its TypeScript side.
+
 Write a property test when the code has a law that must hold for every input, not just the examples you thought of:
 
 - encode then decode gives back the value (Schemas, hand-written binary decoders, serializers, URL and query builders)
