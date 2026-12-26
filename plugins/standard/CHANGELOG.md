@@ -6,6 +6,15 @@ Every change to the standard, newest first. `/standard:apply` reads the entries 
 - **Minor**: a new profile, a raised tool minimum, a new rule at warn, a new seeded file.
 - **Patch**: skills, hooks or wording only; no repository drifts.
 
+## 2.9.1 (2026-12-26)
+
+Our testing principles in one place, for every repository and language.
+
+- New `testing` skill: thirteen first principles, from stating what must hold before testing it, to seeing every check fail once, runs that replay from a seed, faults and kills as normal input, and proof in the running app. It says what each testing layer sees and is blind to, and how much testing a kind of change deserves. Claude loads it when planning, writing or reviewing tests. A repository's own rules win where they differ.
+- `/standard:review` reads it with the `typescript` skill, for every repository.
+- typescript skill: points to it for what to test and how much. Property tests and flaky tests in TypeScript stay there.
+- Migration: none required.
+
 ## 2.9.0 (2026-12-14)
 
 A seeded `DESIGN.md` for repositories with a UI.

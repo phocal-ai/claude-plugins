@@ -70,6 +70,7 @@ Then `/standard:apply`, and `/verify:create` once the app runs. A repository who
 | `/standard:learn`      | Proposes review rules from repeated review comments, reverts and incidents, prunes stale ones, in one PR for a person    |
 | `effect` skill         | Effect 4 conventions, loaded when Claude works on Effect code                                                            |
 | `typescript` skill     | Types as evidence and what the strict flags mean for code                                                                |
+| `testing` skill        | First principles of testing, for any language: what to test, how to trust a check, how much is enough                    |
 | `/standard:review`     | Reviews changes against the repository's declared standard and profiles, blocking problems only, plus a security pass    |
 | SessionStart hook      | In a cloud session without `node_modules`, runs `pnpm install --frozen-lockfile` so the other hooks and the gate run     |
 | PostToolUse hook       | Formats each edited file with the repository's oxfmt and returns oxlint's findings                                       |
