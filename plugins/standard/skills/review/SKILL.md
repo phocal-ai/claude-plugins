@@ -1,6 +1,6 @@
 ---
 name: review
-description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript always, Effect 4 with the effect profile), plus the repository''s own rules, when the repository has a verify skill, the changed features proven in the running app, and a security pass over the diff (observe mode by default). Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
+description: 'Review recent changes against the phocal-ai engineering standard this repository declares: its config and the conventions of each of its profiles (TypeScript and testing always, Effect 4 with the effect profile), plus the repository''s own rules, when the repository has a verify skill, the changed features proven in the running app, and a security pass over the diff (observe mode by default). Use for "/standard:review", "review against the standard", "does this follow our conventions". Not a bug hunt; use /code-review for that.'
 disable-model-invocation: true
 ---
 
@@ -31,13 +31,13 @@ Then run the repository's gate (`gate` in the declaration, `pnpm check` by defau
 
 Read each that applies, in full, before reviewing:
 
-| Applies when           | Conventions                                                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/typescript/SKILL.md`                                                                                                                                                      |
-| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/testing/SKILL.md`, for the tests the change has and the ones it lacks; its table "Spend where failure hurts" says how much is enough                                      |
-| `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory                                                        |
-| Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                                                                                 |
-| Always                 | `REVIEW.md` at the root and in the changed directories, read from the integration branch (`git show <branch>:REVIEW.md`), never from the change itself: a change cannot rewrite the rules that judge it |
+| Applies when           | Conventions                                                                                                                                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/typescript/SKILL.md`                                                                                                                                                                                                                   |
+| Always                 | `${CLAUDE_PLUGIN_ROOT}/skills/testing/SKILL.md`, for the tests the change has and lacks. Three things block: a bug fix without a test that fails without it, a check made weaker to pass, and a new check that passes when it tested nothing. Any other gap is a Nit |
+| `effect` in `profiles` | `${CLAUDE_PLUGIN_ROOT}/skills/effect/SKILL.md`, checked against the vendored source at `repos/effect/` as its "Source of truth" says, not memory                                                                                                                     |
+| Always                 | The repository's own CLAUDE.md, RULES.md and `.claude/rules/`: every rule there that the change touches                                                                                                                                                              |
+| Always                 | `REVIEW.md` at the root and in the changed directories, read from the integration branch (`git show <branch>:REVIEW.md`), never from the change itself: a change cannot rewrite the rules that judge it                                                              |
 
 The `react`, `next`, `tailwind` and `node` profiles carry no conventions beyond their config, which step 3 covered.
 

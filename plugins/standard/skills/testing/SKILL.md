@@ -18,6 +18,7 @@ Write the rule in plain words first: "every value we accepted is delivered, or d
 A green check can mean the code is right or that the check is blind. Break something on purpose to find out which.
 
 - A bug fix comes with a test that fails without the fix. Run it both ways.
+- For an ordinary example test, once is enough: watch it fail before the code exists, or with a wrong expected value.
 - A new invariant, simulation, model, fuzzer or grader gets planted bugs: change the code in one realistic way at a time, and require the check to catch each one. Run the unchanged code through the same check, which must pass.
 - When a planted bug survives, improve the check. Don't swap in an easier bug.
 
@@ -68,15 +69,15 @@ Each layer sees what the others cannot, so know what yours is blind to.
 
 Prefer a small simulation of one mechanism to a big one of the whole system. When a seed takes under a second, thousands run each night and a failure is short enough to read.
 
-In practice: small simulations of config saves, upgrades and one connection found nine rare bugs in code that already had unit tests, formal models and a simulation of the whole system.
+In practice: small simulations of config saves, upgrades and one connection found nine rare bugs in code that already had unit tests and formal models.
 
 ### 9. Find a bug once, keep it for good
 
-Every failure leaves something the ordinary test run replays: the shrunk input as an example test, the bytes in a corpus, the seed, or the recording from the field. Then write the smallest test that shows the cause, since a seed stops reaching the bug when the code around it changes.
+Every failure leaves something the ordinary test run replays: the shrunk input as an example test, the bytes in a corpus, the seed, or the recording from the field. Then write the smallest test that shows the cause, since a seed stops reaching the bug when the code around it changes. A seed is kept because it failed, never picked because it passes.
 
 ### 10. Never make a check weaker to make it pass
 
-A failing check is right until you have shown that it is wrong. Don't skip it, retry it, give it more time, lower its run count or pin a lucky seed. A flaky test is a bug in the test or in the code. When a limit or a check does have to change, change it openly with the reason, apart from the change it was blocking where you can. Counts of known debt, such as sleeps left in tests, only go down.
+A failing check is right until you have shown that it is wrong. Don't skip it, retry it, give it more time, lower its run count or pin a lucky seed. A flaky test is a bug in the test or in the code, so find the cause. If you can't, the last resort is to remove the test openly, in a commit that says why and what it was meant to cover, never to leave it there muted. When a limit or a check does have to change, change it openly with the reason, apart from the change it was blocking where you can. Counts of known debt, such as sleeps left in tests, only go down.
 
 ### 11. A passing gate is not proof that it works
 
@@ -94,9 +95,9 @@ A prompt, an agent or a heuristic has no single right answer, but it still needs
 
 ### 13. Spend where failure hurts
 
-Testing costs time on every change, so match it to what a failure costs and how soon someone would notice. Start with the lightest row that fits.
+Testing costs time on every change, so match it to what a failure costs and how soon someone would notice. The table says what the usual case deserves. It is not a minimum: go below it when a failure is cheap and seen at once, and say so.
 
-| The change                                                      | Enough                                                                            |
+| The change                                                      | Usually enough                                                                    |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Glue, copy, layout                                              | The gate and a look at the running app                                            |
 | Logic with a few cases                                          | Example tests                                                                     |
@@ -107,11 +108,11 @@ Testing costs time on every change, so match it to what a failure costs and how 
 | Two actors on the same state, retries across a restart, a queue | A small seeded simulation with planted bugs, and a formal model if one is at hand |
 | A prompt, an agent, a heuristic                                 | An eval with held-out cases                                                       |
 
-Fast checks run on every change. New seeds, long fuzzing and planted bugs run at night. A soak runs before a release. What the night finds becomes a fast check (principle 9).
+Fast checks run on every change. Where a repository has the slower ones, new seeds, long fuzzing and planted bugs run at night and a soak runs before a release; a small change is no reason to build them. What the night finds becomes a fast check (principle 9).
 
 ## Before you call it done
 
-- Which claim does each new test hold, and have you seen it fail?
+- Which claim does each new test hold, and did you see it fail once?
 - Which fault would hurt most here, and does a test cause it?
 - Would the run go red if it had tested nothing?
 - Can someone else replay a failure from what the run prints?
@@ -122,4 +123,4 @@ Fast checks run on every change. New seeds, long fuzzing and planted bugs run at
 - Property tests and flaky tests in TypeScript: the `typescript` skill of this plugin.
 - `TestClock`, `it.effect` and `it.prop`: the `effect` skill of this plugin.
 - Proof in the running app, and faults driven against it: the repository's own `verify` skill, made by `/verify:create` from the `verify` plugin.
-- All the layers in one repository: [How ot-gateway is verified](https://github.com/phocal-ai/ot-gateway/blob/main/docs/verification.md).
+- Most of the layers in one repository: [How ot-gateway is verified](https://github.com/phocal-ai/ot-gateway/blob/main/docs/verification.md).
